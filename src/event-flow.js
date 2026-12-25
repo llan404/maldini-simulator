@@ -1029,7 +1029,8 @@ function startNewSeason() {
     // 第四赛季任务按此前已获得的意甲冠军数确定（迟来的冠军 / 第n个冠军 / 进欧冠决赛）
     if (gameStats.season === 4) gameStats.season4TitlesBefore = gameStats.scudettoCount;
     // 第三赛季起，01-09 的"欧冠"标签在转会窗显示（无论是否打欧冠）
-    if (gameStats.season >= 3) gameStats.uclTagShown = true;
+    // 2026-12-25 用户：第一赛季没有认罚放弃欧战的，第二赛季就显示（此时 uclBanNextSeason 还没被下面清掉）
+    if (gameStats.season >= 3 || (gameStats.season === 2 && !gameStats.uclBanNextSeason)) gameStats.uclTagShown = true;
     gameStats.uclBanNextSeason = false;
     gameStats.uclFixtures = qualifies ? drawUclFixtures() : null;
     gameStats.uclStage = qualifies ? 'group' : null;
