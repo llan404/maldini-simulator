@@ -155,12 +155,17 @@ document.getElementById('show-history-btn').addEventListener('click', () => {
     } else {
         const statLabels = { trust:'董事会信任度', media:'媒体声望', fans:'球迷满意度', player:'球员状态', budget:'预算' };
         [...choiceHistory].reverse().forEach(entry => {
-            const parts = entry.note
+            const isNew = typeof usesNewRules === 'function' && usesNewRules();
+            // 新界面：「方针调整」只留改了什么，不再显示「三组方针合计每周：…」（2026-12-25 用户要求；旧存档里存着的 note 也不显示）
+            const parts = (isNew && entry.eventName === '方针调整') ? ''
+                : entry.note
                 ? euroSym(entry.note)   // 新界面「托莫里身价 -X万欧元」→「-€X万」（旧界面原样）
                 : Object.entries(entry.effects)
                     .map(([k, v]) => {
                         const cls = v > 0 ? 'history-eff-pos' : 'history-eff-neg';
-                        return `<span class="${cls}">${statLabels[k] || k}${v > 0 ? '+' : ''}${v}</span>`;
+                        // 新界面金额写成 €X万（旧界面保持「预算-600」原样）
+                        const val = (isNew && k === 'budget') ? `${v > 0 ? '+' : '-'}€${Math.abs(v)}万` : `${v > 0 ? '+' : ''}${v}`;
+                        return `<span class="${cls}">${statLabels[k] || k}${val}</span>`;
                     }).join(' ');
             const row = document.createElement('div');
             row.className = 'history-row' + (entry.kind === 'special' ? ' history-row-special' : '');

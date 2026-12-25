@@ -1300,6 +1300,9 @@ button:hover {
     height: 1px;
     background-color: #1c1916;
 }
+/* 新界面：开场「马尔蒂尼上任」新闻卡不要双线（2026-12-25 试玩发现：顶边 6px double、标题下 2px + 1px 一粗一细）。旧界面原样 */
+body:not(.ui-old) #event-modal .modal-content { border-top: 2px solid #1c1916; }
+body:not(.ui-old) #event-modal h2::after { content: none; }
 #event-modal .news-source {
     display: block;
     font-size: 0.66rem;
@@ -3844,8 +3847,12 @@ html:has(> body.in-main:not(.ui-old)) { overflow-x: clip; }   /* 报纸也左右
 /* ---------- 画布 ---------- */
 .desk {
     position: relative;
-    /* 一屏装下：宽度取「容器宽」与「视口高 × 402/874」的较小者（402×874 = iPhone 17 视口） */
-    width: min(100%, calc(100svh * 402 / 874));
+    /* 宽度取「容器宽」与「视口高 × 402/874」的较小者（402×874 = iPhone 17 视口）。
+       2026-12-25 用户：手机上画布要撑满屏幕两边。原先用 100svh（Safari 地址栏/底栏展开时的「小视口」），
+       手机上被压到约 82% 宽；改用 100lvh（工具栏收起时的整屏高度），手机上宽度 ≈ 屏宽，
+       工具栏展开时页面可轻微上下滚动。桌面浏览器 lvh = vh，大小不变。 */
+    width: min(100%, calc(100vh * 402 / 874));          /* 不支持 lvh 的旧浏览器 */
+    width: min(100%, calc(100lvh * 402 / 874));
     margin: 0 auto;
     aspect-ratio: 402 / 874;
     container-type: inline-size;   /* 子元素字号用 cqw（参照画布宽） */
@@ -4002,17 +4009,23 @@ html:has(> body.in-main:not(.ui-old)) { overflow-x: clip; }   /* 报纸也左右
 }
 
 .np-masthead {
-    left: 6%; right: 4.5%; bottom: 76.2%;   /* 底边贴住上横线（横线 top 25%） */
+    left: 6%; right: 4.5%; bottom: 77.2%;   /* 底边贴住上横线（横线 top 24%）；2026-12-25 随横线上移 1% */
     display: flex; align-items: baseline; justify-content: space-between; gap: 2cqw;
 }
 .np-title    { font-size: 2.35cqw; line-height: 1; letter-spacing: 0.12em; color: #1d1b19; }
 .np-edition  { font-size: 2.6cqw; line-height: 1; font-variant-numeric: lining-nums; letter-spacing: 0.04em; color: #6d6357; white-space: nowrap; }
 .np-rule     { height: 2px; background: #2f2a26; opacity: 0.85; }
-.desk .newspaper .np-rule:nth-of-type(2) { left: 6%; right: 4.5%; top: 25%; }
-.desk .newspaper .np-rule:nth-of-type(4) { left: 17%; width: 66%; top: 67%; }   /* 2026-12-24 中间一块整体上移约 3%，底行不再贴着撕边 */
+/* 2026-12-25 上横线 25%→24%、下横线 67%→65%：给底行「积分 / 排名 / 预算」腾出与下横线的间距，比分区只净少 1% */
+.desk .newspaper .np-rule:nth-of-type(2) { left: 6%; right: 4.5%; top: 24%; }
+.desk .newspaper .np-rule:nth-of-type(4) { left: 17%; width: 66%; top: 65%; }
 
-.newspaper .last-score-panel {
-    left: 0; right: 0; top: 21.35%; height: 39.5%;   /* 比分块（队徽 + 队名 + 主客场）上下到两条横线的距离相等（2026-12-24 实测对齐） */
+/* 比分块：面板上下边正好卡在两条横线之间（上 = 上横线 top + 2px 线粗，下 = 下横线 top），
+   内容用 flex 垂直居中 → 不论视口大小、字体是否回退都在两线正中。
+   ⚠ min-height: 0 必须写：旧界面 .last-score-panel 的 min-height: 58px 会漏进来，
+   小屏（375×667 / 360×640）上报纸只有 83–87px 高，面板被撑成 58px、向下长，比分压到下横线（2026-12-25 手机实测）。 */
+.desk .newspaper .last-score-panel {
+    left: 0; right: 0; top: calc(24% + 2px); bottom: 35%; height: auto;
+    min-height: 0; min-width: 0;
     display: flex; align-items: center; justify-content: center;
     margin: 0; padding: 0;
     background: none; border: none; border-radius: 0; box-shadow: none;
@@ -4040,21 +4053,21 @@ html:has(> body.in-main:not(.ui-old)) { overflow-x: clip; }   /* 报纸也左右
 .newspaper .score-colon { padding: 0 1.1cqw; color: #8d8377; }
 .newspaper .score-crest { width: 7.2cqw; height: 7.2cqw; object-fit: contain; }
 
-.newspaper .summary-grid {
-    left: 0; right: 0; top: 70.5%;   /* 在下横线（top 67%）下方略留空隙 */
+.desk .newspaper .summary-grid {
+    left: 0; right: 0; top: 71%;   /* 下横线 top 65%：2026-12-25 用户要求别贴着横线，留出约 6% 报纸高的空隙；底边仍在撕边之上 */
     display: flex; align-items: baseline; justify-content: center;
     line-height: 1;
     gap: 4cqw;
     padding-left: 1%;
 }
-.newspaper .variable {
+.desk .newspaper .variable {      /* 2026-12-25 字号略放大：2.2→2.45cqw / 数值 2.9→3.2cqw */
     display: flex; align-items: baseline; gap: 0.9cqw;
     padding: 0; background: none; border: none; border-radius: 0; overflow: visible;
-    font-size: 2.2cqw; letter-spacing: 0.1em; color: #6d6357;
+    font-size: 2.45cqw; letter-spacing: 0.1em; color: #6d6357;
 }
-.newspaper .variable span {
+.desk .newspaper .variable span {
     font-weight: 400; color: #B0302A;
-    font-size: 2.9cqw; letter-spacing: 0.02em;
+    font-size: 3.2cqw; letter-spacing: 0.02em;
 }
 
 /* ---------- ③ 本周方针 + 警戒议程卡（src/policy-system.js 渲染）----------
@@ -4321,12 +4334,12 @@ html:has(> body.in-main:not(.ui-old)) { overflow-x: clip; }   /* 报纸也左右
 .desk .newspaper .wage-label {
     position: static;
     display: flex; align-items: baseline; gap: 0.9cqw;
-    font-size: 2.2cqw; letter-spacing: 0.1em; color: #6d6357;
+    font-size: 2.45cqw; letter-spacing: 0.1em; color: #6d6357;   /* 2026-12-25 与 .variable 同步放大 */
     white-space: nowrap;
     font-variant-numeric: lining-nums;
 }
 .desk .newspaper .wage-label.hidden { display: none; }
-.desk .newspaper .wage-label b { font-size: 2.9cqw; font-weight: 400; letter-spacing: 0.02em; color: #B0302A; }
+.desk .newspaper .wage-label b { font-size: 3.2cqw; font-weight: 400; letter-spacing: 0.02em; color: #B0302A; }
 .desk .newspaper .wage-label-arrears {      /* 欠薪：红框小标签，摆正（只有事件卡倾斜、不做印章） */
     align-self: center;
     margin-left: 0.4cqw; padding: 0.25cqw 0.6cqw 0.15cqw;

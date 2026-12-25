@@ -162,17 +162,13 @@ function policyOnWeekStart() {
     });
     if (changes.length) {
         const r = gameStats.round;
-        const combined = {};
-        POLICY_RULES.groups.forEach(g => policyAddEffects(combined, g.options[ps.applied[g.key]].effects));
-        const effHtml = policyFmtEffects(combined, 'history');
         choiceHistory.push({
             round: r + 1,
             roundLabel: `第${r + 1}–${Math.min(38, r + 2)}轮`,
             eventName: '方针调整',
             optionText: changes.join('；'),
             effects: {},
-            note: `<span class="history-note-label">三组方针合计每周：</span>${effHtml || '无'}`,
-            kind: 'special'
+            kind: 'special'   // 2026-12-25 用户：不再附「三组方针合计每周：…」
         });
     }
     renderPolicyPanel();
@@ -256,7 +252,7 @@ function policyChooseAgenda(optIndex) {
     ps.agendaPending = null;
     choiceHistory.push({
         round: gameStats.round,
-        eventName: `警戒 · ${card.title}`,
+        eventName: `警戒 ${card.title}`,
         optionText: opt.text,
         effects: opt.effects,
         kind: 'event'
@@ -381,7 +377,8 @@ function wagePrepareWeekly() {
     let adj = (ps && ps.pendingSettle && ps.pendingSettle.budget) || 0;
     if (adj > 0 && gameStats.trust > 0 && gameStats.trust < 15) adj = Math.floor(adj / 2);
     const budgetAtPay = Math.max(0, gameStats.budget + adj);
-    const short = bill > 0 && budgetAtPay < bill;
+    // 预警扣款（关周报时在工资之后入账）先从可付工资的钱里预留，见 wageWarningDue
+    const short = bill > 0 && budgetAtPay - wageWarningDue() < bill;
     const arrearsAfter = short ? (gameStats.wageShortKey === key ? gameStats.wageArrears : (gameStats.wageArrears || 0) + 1) : 0;
     wagePending = { key, bill, short, arrearsAfter };
 }
@@ -392,6 +389,19 @@ function wageWeeklyReportHtml() {
     return `<div class="news-effects news-wage${w.short ? ' news-wage-arrears' : ''}"><span class="news-effects-label">本周工资</span> −€${w.bill}万${w.short ? `（欠薪 ${w.arrearsAfter} 周）` : ''}</div>`;
 }
 
+// 本周关周报时预警会扣掉的预算（applyWarningEffects 同一套判定；第 38 轮那周不走预警）。
+// 2026-12-25 试玩发现：预警扣款排在付工资之后，付完工资再被预警扣到 0 会记「欠薪 1 周」，
+// 周报却没写；而且下周工资一付清计数又归零，永远到不了崩盘线、却每周都扣球员和信任。
+// 现在付工资时先把这笔钱留出来：钱不够就算工资欠薪（连续计数正常累积），预警再扣到 0 时同周不重复记。
+function wageWarningDue() {
+    if (typeof warningDeltaRules === 'undefined' || gameStats.round >= 38) return 0;
+    let due = 0;
+    for (const rule of warningDeltaRules) {
+        const level = rule.critical.pred() ? rule.critical : rule.crisis.pred() ? rule.crisis : null;
+        if (level && level.delta.budget < 0) due -= level.delta.budget;
+    }
+    return due;
+}
 // 每周付工资：付得起全额扣（连续欠薪清零）；付不起付到 0，差额记欠薪（wageRecordShortfall）
 function wagePayWeekly() {
     if (!usesNewRules() || gameStats.gameEnded) return;
@@ -399,11 +409,12 @@ function wagePayWeekly() {
     const bill = (wagePending && wagePending.key === key) ? wagePending.bill : wageBill();
     wagePending = null;
     if (bill <= 0) { gameStats.wageArrears = 0; renderWageReadout(); return; }
-    if (gameStats.budget >= bill) {
+    const avail = gameStats.budget - wageWarningDue();   // 预警扣款先留出来
+    if (avail >= bill) {
         updateBudget(-bill);
         gameStats.wageArrears = 0;
     } else {
-        const paid = Math.max(0, gameStats.budget);
+        const paid = Math.max(0, avail);
         if (paid > 0) updateBudget(-paid);
         wageRecordShortfall(bill - paid, `本周工资 €${bill}万，只付出 €${paid}万`);
     }
@@ -493,7 +504,7 @@ function renderPolicyPanel() {
     if (pending) {
         const a = ps.agendaPending;
         agendaEl.innerHTML = `
-            <div class="agenda-tag">警戒 · ${POLICY_LABEL_FULL[a.stat]} ${a.value}</div>
+            <div class="agenda-tag">警戒 ${POLICY_LABEL_FULL[a.stat]} ${a.value}</div>
             <div class="agenda-title">${pending.title}</div>
             <p class="agenda-desc">${pending.description}</p>
             <div class="agenda-options">
@@ -513,9 +524,7 @@ function renderPolicyPanel() {
         const k = g.key;
         const lockLeft = ps.lock[k];
         const rowLocked = locked || lockLeft > 0;
-        const sub = lockLeft > 0
-            ? `<span class="policy-lock">${lockLeft}周后可以再次修改</span>`
-            : '';
+        const sub = '';   // 2026-12-25 用户：每组名下不再写「N周后可以再次修改」，只在表头写
         const btns = g.options.map((o, i) => {
             const sel = ps.policy[k] === i;
             const cls = ['policy-opt', sel ? 'is-sel' : '', i === 1 ? 'is-mid' : 'is-side'].filter(Boolean).join(' ');

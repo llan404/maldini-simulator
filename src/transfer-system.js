@@ -707,7 +707,7 @@ function renderSellRowsNew(sellEl) {
         const side = Object.entries(p.effects).filter(([k]) => k !== 'budget')
             .map(([k, v]) => `${labels[k] || k}${v > 0 ? '+' : ''}${v}`).join('，');
         const oldWage = WAGE_RULES.oldContracts[p.id] && gameStats.season >= WAGE_RULES.oldContractsFromSeason ? WAGE_RULES.oldContracts[p.id] : 0;
-        const effTxt = `回收€${gain}万${side ? '，' + side : ''}${oldWage ? `，周薪−${oldWage}` : ''}`;
+        const effTxt = `回收€${gain}万${side ? '，' + side : ''}${oldWage ? `，周薪 −€${oldWage}万` : ''}`;
         let btn, sub, cls = 'tm-sell-row';
         if (sold) { btn = '<button class="tm-sell-btn" disabled>已出售</button>'; sub = effTxt; cls += ' tm-sold'; }
         else if (listed) { btn = '<button class="tm-sell-btn" disabled>出售中</button>'; sub = `下个转会窗离队（${effTxt}）`; cls += ' tm-listed-row'; }

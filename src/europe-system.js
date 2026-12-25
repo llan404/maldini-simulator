@@ -106,7 +106,7 @@ function renderUclCard(title, html, options) {
 }
 
 function uclCloseToGame() {
-    randomEventModal.classList.remove('ucl');
+    randomEventModal.classList.remove('ucl', 'uel');
     randomEventModal.classList.add('hidden');
     // R38 最后一战踢完 → 接赛季收尾（而非回到主界面）
     if (afterUclFinalSeasonEnd) {

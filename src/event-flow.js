@@ -518,7 +518,7 @@ function showRandomEvents() {
     randomEventModal.classList.remove('warning');
     randomEventModal.classList.remove('mainline');
     randomEventModal.classList.remove('news');
-    randomEventModal.classList.remove('ucl');
+    randomEventModal.classList.remove('ucl', 'uel');
     randomEventModal.classList.remove('magic');
     // 转会窗即将开始（开窗前一轮提示，主线卡片）
     const winterRound = gameStats.season === 2 ? 20 : 18;
@@ -653,7 +653,7 @@ function showNextRandomEvent() {
         randomEventModal.classList.remove('mainline');
         randomEventModal.classList.remove('warning');
         randomEventModal.classList.remove('news');
-        randomEventModal.classList.remove('ucl');
+        randomEventModal.classList.remove('ucl', 'uel');
         randomEventModal.classList.remove('magic');
         if (afterDerbyCallback) { // 德比弹窗看完 → 接续预警 + 主线/随机
             const cb = afterDerbyCallback;
@@ -708,7 +708,7 @@ function showNextRandomEvent() {
     // 卓有成效 触发 → CEO 架构思考邮件（14）送达；记录回合，两回合后再送 15/16
     if (eventId === 'effective') { deliverEmail('clubArchitecture'); gameStats.architectureRound = gameStats.round; }
 
-    randomEventModal.classList.remove('ucl', 'magic', 'compilation');
+    randomEventModal.classList.remove('ucl', 'uel', 'magic', 'compilation');
     randomEventModal.classList.toggle('injury-card', !!event.injuryCard);   // 伤病卡：印章「队医」（injury-system.js）
     document.getElementById('random-event-title').textContent = event.title;
     if (event.warningStyle) {
@@ -983,7 +983,7 @@ function showWeeklyReport(result1, result2) {
         <div class="news-header">
             <div class="news-rule"></div>
             <div class="news-masthead">周　报</div>
-            <div class="news-edition">AC Milan &middot; 赛季第 ${round1}–${round2} 轮</div>
+            <div class="news-edition">AC Milan${usesNewRules() ? ' ' : ' &middot; '}赛季第 ${round1}–${round2} 轮</div>
             <div class="news-rule"></div>
         </div>
         <div class="news-body">
