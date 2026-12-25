@@ -51,13 +51,17 @@ function toggleNotify(key) {
     renderTerminalSection(key); // 重渲染当前分区以更新铃铛图标
     updateTeamNewsDot();
 }
-// 主界面「球队消息」红点：任一「通知开启」分区有未读即显示
+// 主界面红点：旧界面「球队消息」按钮 = 任一「通知开启」分区有未读即显示；
+// 新界面手机图标带 data-sec（气泡=dm、信封=email）= 只看本分区（论坛/球员未读在主界面不亮点，进终端后看标签角标）
 function updateTeamNewsDot() {
-    const btn = document.getElementById('show-team-news-btn');
-    const dot = btn && btn.querySelector('.tn-dot');
-    if (!dot) return;
-    const has = TERMINAL_ORDER.some(key => notifyOn(key) && terminalUnread(terminalSections[key]) > 0);
-    dot.classList.toggle('hidden', !has);
+    ['show-team-news-btn', 'phone-mail-btn'].forEach(id => {
+        const btn = document.getElementById(id);
+        const dot = btn && btn.querySelector('.tn-dot');
+        if (!dot) return;
+        const keys = btn.dataset.sec ? [btn.dataset.sec] : TERMINAL_ORDER;
+        const has = keys.some(key => notifyOn(key) && terminalUnread(terminalSections[key]) > 0);
+        dot.classList.toggle('hidden', !has);
+    });
 }
 
 // 状态栏左侧显示当前真实时间（24 小时制，分钟补零）
@@ -100,12 +104,68 @@ function deliverSoldPlayerDM(p) {
     deliverEmail(key);
 }
 
-// 「出售」球员（AAA球探求购·回复「我会考虑的」后可用）：按报价套现、撤销签约加成、移出阵容且不再回转会窗
-function sellScoutPlayer(id) {
-    if (!gameStats.signedPlayers.includes(id)) return;
+// 「出售」球员：旧界面 = AAA球探求购·回复「我会考虑的」后可用，按报价立即套现、撤销签约加成、移出阵容且不再回转会窗（原逻辑）。
+// 新界面 = 任何球员随时可挂牌（价见 playerSalePrice），先弹确认框，确认后 wageListSale 登记，
+// 下个转会窗开启时才由 wageProcessPendingSales 调 sellScoutPlayerNow 真正离队
+function scoutSellPrice(id) {
     const p = transferBuyPlayers.find(b => b.id === id);
     const paid = (gameStats.purchasePrice && gameStats.purchasePrice[id] != null) ? gameStats.purchasePrice[id] : (p ? p.cost : 0);
-    const price = roundUpOfferPrice(paid * 1.1);
+    return roundUpOfferPrice(paid * 1.1);
+}
+function sellScoutPlayer(id) {
+    if (!gameStats.signedPlayers.includes(id)) return;
+    if (usesNewRules()) {   // 新界面：先弹确认，确认后才挂牌（列表页挂完刷新列表）
+        playerSaleConfirm(id, () => renderTerminalSection('players'));
+        return;
+    }
+    const price = scoutSellPrice(id);
+    sellScoutPlayerNow(id, price);
+}
+// 新界面·挂牌价：任何球员随时可挂。球探求购并回复「我会考虑的」（scoutSellable）的按原报价（成交价 ×1.1，scoutSellPrice）；
+// 其余按成交价 × WAGE_RULES.sale.sellRate(0.8) 向上取整；最后乘伤病折价 injurySellFactor(id)（伤病系统提供，缺省 1）
+function playerPaidPrice(id) {
+    const p = transferBuyPlayers.find(b => b.id === id);
+    return (gameStats.purchasePrice && gameStats.purchasePrice[id] != null) ? gameStats.purchasePrice[id] : (p ? p.cost : 0);
+}
+function playerSaleFactor(id) {
+    const f = typeof injurySellFactor === 'function' ? injurySellFactor(id) : 1;
+    return Number.isFinite(f) && f > 0 ? f : 1;
+}
+function playerSalePrice(id) {
+    const scout = (gameStats.scoutSellable || []).includes(id);
+    const base = scout ? scoutSellPrice(id) : Math.ceil(playerPaidPrice(id) * WAGE_RULES.sale.sellRate);
+    return Math.ceil(base * playerSaleFactor(id));
+}
+// 挂牌确认框（纸件小卡，盖在手机屏幕上）：写明到账价与「下个转会窗生效」，确认后才写入 pendingSales
+function playerSaleConfirm(id, onDone) {
+    const p = transferBuyPlayers.find(b => b.id === id);
+    const st = playerSaleState(id);
+    if (!p || st.state === 'listed') return;   // open / closed 都能出售（closed = 已无下个转会窗：照常记成待出售，只是不会再生效）
+    const phone = document.querySelector('#team-news-modal .terminal-phone');
+    if (!phone) return;
+    const old = phone.querySelector('.pd-confirm');
+    if (old) old.remove();
+    // 三行（2026-12-25 用户定稿；第四批「挂牌」一律改「出售」）：出售【代号】？ / 下个转会窗到账 €实际卖价（playerSalePrice） / 成交价 €当初买入价
+    const box = document.createElement('div');
+    box.className = 'pd-confirm';
+    box.innerHTML = `<div class="pd-confirm-card" role="dialog" aria-label="确认出售">
+            <div class="pd-confirm-title">出售【${p.name}】？</div>
+            <div class="pd-confirm-price">下个转会窗到账 <b>€${st.price}万</b></div>
+            <div class="pd-confirm-basis">成交价 €${playerPaidPrice(id)}万</div>
+            <div class="pd-confirm-btns"><button class="pd-confirm-no">取消</button><button class="pd-confirm-yes">确认出售</button></div>
+        </div>`;
+    phone.appendChild(box);
+    box.querySelector('.pd-confirm-no').addEventListener('click', () => box.remove());
+    box.addEventListener('click', e => { if (e.target === box) box.remove(); });
+    box.querySelector('.pd-confirm-yes').addEventListener('click', () => {
+        box.remove();
+        if (wageListSale('player', id, st.price, p.name) && onDone) onDone();
+    });
+}
+// 成交：按报价套现、撤销签约加成、移出阵容且不再回转会窗
+function sellScoutPlayerNow(id, price) {
+    if (!gameStats.signedPlayers.includes(id)) return;
+    const p = transferBuyPlayers.find(b => b.id === id);
     gameStats.signedPlayers = gameStats.signedPlayers.filter(x => x !== id);
     if (!gameStats.soldPlayers) gameStats.soldPlayers = [];
     if (!gameStats.soldPlayers.includes(id)) gameStats.soldPlayers.push(id);
@@ -115,21 +175,27 @@ function sellScoutPlayer(id) {
     updateBudget(price);
     if (p) choiceHistory.push({ round: gameStats.round, eventName: '球员交易', optionText: `出售${p.name}（套现 €${price}万）`, effects: Object.assign({ budget: price }, rev), kind: 'special' });
     deliverSoldPlayerDM(p);
-    renderTerminalSection('players'); // 刷新球员档案
+    const tn = document.getElementById('team-news-modal');
+    if (tn && !tn.classList.contains('hidden')) renderTerminalSection('players'); // 终端开着才刷新球员档案（新界面在转会窗开启时成交，终端是关着的）
 }
 
 function renderTerminalPlayers() {
     const signed = (gameStats.signedPlayers || []).map(id => transferBuyPlayers.find(p => p.id === id)).filter(Boolean);
-    if (signed.length === 0) return '<div class="tm-empty">暂无已签约球员<br>转会窗签下球员后在此查看其状态与成长</div>';
+    if (signed.length === 0) {
+        const empty = '<div class="tm-empty">暂无已签约球员<br>转会窗签下球员后在此查看其状态与成长</div>';
+        // 新界面：球员卖光但仍请着理疗团队时，照样露出「医疗团队」行，否则无法解雇却一直扣周费
+        const med = (usesNewRules() && typeof injuryMedicalRowHtml === 'function') ? injuryMedicalRowHtml() : '';
+        return med ? empty + `<div class="tpl-list">${med}</div>` : empty;
+    }
+    if (usesNewRules()) return renderTerminalPlayersNew(signed);
     return '<div class="tm-player-list">' + signed.map(p => {
         const tags = []; // 仅显示「欧冠」「首发」两类标签；都没有则不显示标签
         if (p.uclTag) tags.push('<span class="tm-tag tm-tag-ucl">欧冠</span>');
         if ((gameStats.starterPromise || []).includes(p.id)) tags.push('<span class="tm-tag tm-tag-starter">首发</span>'); // 谈判许诺首发且已签下
         const tagsHtml = tags.length ? `<span class="tm-tags">${tags.join('')}</span>` : '';
         const g = playerGrowthOf(p.id);
-        const paid = (gameStats.purchasePrice && gameStats.purchasePrice[p.id] != null) ? gameStats.purchasePrice[p.id] : p.cost;
-        const sellBtn = (gameStats.scoutSellable || []).includes(p.id)
-            ? `<button class="tm-sell-btn" data-sell="${p.id}">出售 €${roundUpOfferPrice(paid * 1.1)}万</button>` : '';
+        const sellable = (gameStats.scoutSellable || []).includes(p.id);
+        const sellBtn = sellable ? `<button class="tm-sell-btn" data-sell="${p.id}">出售 €${scoutSellPrice(p.id)}万</button>` : '';
         return `<div class="tm-player-row">
             <div class="tm-player-line"><button class="tm-detail-btn" data-detail="${p.id}">详情</button><span class="tm-player-name">${p.name}${tagsHtml}</span>${sellBtn}</div>
             <div class="tm-growth">
@@ -138,6 +204,26 @@ function renderTerminalPlayers() {
             </div>
         </div>`;
     }).join('') + '</div>';
+}
+// 新界面·球员列表（瘦身版）：一行只有 名字 / 周薪 / 健康状况 / 出售按钮；点整行进档案页（标签、成长值、简介都在档案页）
+function renderTerminalPlayersNew(signed) {
+    const rows = signed.map(p => {
+        const inj = playerInjuryStatus(p.id);
+        const health = inj ? `<span class="tpl-health tpl-hurt">${inj.label || '伤病'}</span>` : '<span class="tpl-health">健康</span>';
+        const st = playerSaleState(p.id).state;
+        const act = st === 'listed' ? '<span class="tpl-listed">出售中</span>'   // closed（已无下个转会窗）也照常可出售
+            : `<button class="tpl-sell" data-sell="${p.id}">意向出售</button>`;
+        // 伤病中：出售按钮左边挂一个医疗标记（白色方块 + 红十字）
+        const med = inj ? '<span class="tpl-med" title="伤病中" aria-label="伤病中"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="0.5" y="0.5" width="15" height="15" rx="1.5" fill="#fff" stroke="#d3c9bc"/><path d="M6.4 3.2h3.2v3.2h3.2v3.2H9.6v3.2H6.4V9.6H3.2V6.4h3.2z" fill="currentColor"/></svg></span>' : '';
+        return `<div class="tpl-row${inj ? ' tpl-has-med' : ''}" data-detail="${p.id}" role="button" tabindex="0">
+            <span class="tpl-main">
+                <span class="tpl-name">${p.name}</span>
+                <span class="tpl-meta"><span class="tpl-k">周薪</span><span class="tpl-wage">€${wageOfPlayer(p.id)}万</span><span class="tpl-dot">·</span>${health}</span>
+            </span>
+            <span class="tpl-act">${med}${act}</span>
+        </div>`;
+    }).join('');
+    return `<div class="tpl-list">${rows}${injuryMedicalRowHtml()}</div>`;   // 末尾：已请理疗团队时多一行「医疗团队」+ 解雇（injury-system.js）
 }
 
 // 球员原型名（详情页展示；无对应原型的球员显示原代号名）。丹尼尔·马尔蒂尼卡片本身即真名，无需映射。
@@ -159,19 +245,88 @@ function openPlayerDetail(id) {
     const tags = [`<span class="tm-tag ${TM_TAG_CLASS[p.tagColor]}">${p.tag}</span>`];
     if (p.uclTag) tags.push('<span class="tm-tag tm-tag-ucl">欧冠</span>');
     const screen = document.getElementById('terminal-screen');
+    const backHtml = '<div class="mail-detail-head"><button class="mail-back" aria-label="返回球员"><span class="mail-back-arrow">‹</span>球员</button></div>';
+    if (usesNewRules()) {   // 新界面：重做的「球员档案」（周薪 / 状态 / 成长进度条 / 挂牌 在上，简介等降为次要）
+        screen.innerHTML = backHtml + playerDossierHtml(p, paid, proto, tags);
+        const sb = screen.querySelector('.pd-sell-btn[data-sell]');
+        if (sb) sb.addEventListener('click', () => playerSaleConfirm(p.id, () => openPlayerDetail(p.id)));   // 确认后挂牌，原地刷新档案
+        screen.scrollTop = 0;
+        screen.querySelector('.mail-back').addEventListener('click', () => renderTerminalSection('players'));
+        buildTerminalTabbar('players');
+        return;
+    }
     screen.innerHTML =
-        `<div class="mail-detail-head"><button class="mail-back" aria-label="返回球员"><span class="mail-back-arrow">‹</span>球员</button></div>
+        `${backHtml}
         <div class="tm-detail-wrap">
             <div class="tm-detail-card">
                 <div class="tm-detail-top"><span class="tm-detail-name">${proto || p.name}</span><span class="tm-tags">${tags.join('')}</span></div>
                 ${proto ? `<div class="tm-detail-code">${p.name}</div>` : ''}
                 <div class="tm-detail-desc">${p.desc}</div>
-                <div class="tm-detail-stats">${tmStatsHtml(p, paid)}</div>
+                <div class="tm-detail-stats">${tmStatsHtml(p, paid, usesNewRules() ? wageOfPlayer(p.id) : undefined)}</div>
             </div>
         </div>`;
     screen.scrollTop = 0;
     screen.querySelector('.mail-back').addEventListener('click', () => renderTerminalSection('players'));
     buildTerminalTabbar('players');
+}
+
+// 伤病状态 playerInjuryStatus(id) / 挂牌价系数 injurySellFactor(id) / 体质 playerConstitution(id)
+// 均在 src/injury-system.js（null = 健康；返回 { level, label, part, note, weeksLeft, weeks, weeksTotal, returnText, penalty, sellFactor, since }）。
+
+// 新界面·球员挂牌状态（球员列表 / 档案页 / 确认框共用一套判定；任何球员随时可挂，不再要求球探报价）：
+//   open   = 可挂牌（price = playerSalePrice）；listed = 已挂牌，下个转会窗离队（price = 挂牌时记下的价）；
+//   closed = 已没有下一个转会窗（第五赛季冬窗后 / 简单难度）
+function playerSaleState(id) {
+    const pend = (gameStats.pendingSales || []).find(s => s.kind === 'player' && s.id === id);
+    if (pend) return { state: 'listed', price: pend.price };
+    const price = playerSalePrice(id);
+    if (!transferHasNextWindow()) return { state: 'closed', price };
+    return { state: 'open', price };
+}
+
+// 新界面·球员档案：第一层 = 周薪（红字）/ 伤病状态 / 成长值进度条 / 挂牌；第二层 = 签约加成、身价、简介
+function playerDossierHtml(p, paid, proto, tags) {
+    const g = playerGrowthOf(p.id);
+    const inj = playerInjuryStatus(p.id);
+    const injHtml = inj
+        ? `<div class="pd-k-val pd-inj pd-inj-hurt">${inj.label || '伤病'}</div><div class="pd-k-sub">${inj.weeks ? `预计缺阵 ${inj.weeks} 周` : (inj.note || '暂时无法出场')}</div>`
+        : '<div class="pd-k-val pd-inj">健康</div><div class="pd-k-sub">可正常出场</div>';
+    // 体质（伤病系统提供 playerConstitution(id) → null 或 {label, note}）：有才显示一行小字
+    const con = typeof playerConstitution === 'function' ? playerConstitution(p.id) : null;
+    const conHtml = con && con.label ? `<div class="pd-k-const"${con.note ? ` title="${String(con.note).replace(/"/g, '&quot;')}"` : ''}>${con.label}</div>` : '';
+    const sale = playerSaleState(p.id);
+    const priceHtml = `<b>€${sale.price}万</b>`;
+    let saleHtml;
+    if (sale.state !== 'listed') saleHtml =   // open / closed 同样显示（closed 不另加提示）
+        `<button class="pd-sell-btn" data-sell="${p.id}">意向出售</button>
+        <div class="pd-sell-text"><div>下个转会窗生效</div><div>届时到账 ${priceHtml}</div></div>`;
+    else saleHtml =
+        `<span class="pd-sell-btn pd-sell-listed">出售中</span>
+        <div class="pd-sell-text"><div>下个转会窗离队</div><div>届时到账 ${priceHtml}</div></div>`;
+    const labels = { player: '球员状态', fans: '球迷满意度', trust: '董事会信任度', media: '媒体声望' };
+    const fx = Object.entries(p.effects || {}).map(([k, v]) =>
+        `<span class="pd-fx">${labels[k] || k} <b class="${v > 0 ? 'pd-pos' : 'pd-neg'}">${v > 0 ? '+' : ''}${v}</b></span>`).join('');
+    return `<div class="pd-wrap"><div class="pd-card">
+        <div class="pd-head">
+            <div class="pd-name">${p.name}</div>
+            <div class="tm-tags">${tags.join('')}</div>
+        </div>
+        ${proto ? `<div class="pd-code">${proto}</div>` : ''}
+        <div class="pd-keys">
+            <div class="pd-key"><div class="pd-k-label">周薪</div><div class="pd-k-val pd-wage">€${wageOfPlayer(p.id)}万</div><div class="pd-k-sub">每周结算</div></div>
+            <div class="pd-key"><div class="pd-k-label">身体状况</div>${injHtml}${conHtml}</div>
+        </div>
+        <div class="pd-growth">
+            <div class="pd-growth-top"><span class="pd-k-label">成长值</span><span class="pd-growth-num"><b>${g}</b> / 10</span></div>
+            <div class="pd-growth-bar"><div class="pd-growth-fill${g >= 10 ? ' pd-full' : ''}" style="width:${Math.max(0, Math.min(10, g)) * 10}%"></div></div>
+        </div>
+        <div class="pd-sell">${saleHtml}</div>
+        <div class="pd-minor">
+            <div class="pd-minor-row"><span class="pd-minor-k">签约加成</span><span class="pd-fxs">${fx || '—'}</span></div>
+            <div class="pd-minor-row"><span class="pd-minor-k">身价</span><span>€${paid}万</span></div>
+            <div class="pd-desc">${p.desc}</div>
+        </div>
+    </div></div>`;
 }
 
 // 成长值方格进度条：10 格，填充至当前成长值
@@ -186,7 +341,7 @@ const MAIL_CLOSED_SRC = 'SVG/Handy/email-svgrepo-com.svg';
 const MAIL_OPEN_SRC = 'SVG/Handy/email-open-svgrepo-com.svg';
 const mailSnippet = body => (body || '').replace(/\s+/g, ' ').trim();
 // 私信缩略图只取第一个气泡（首段）的内容
-const dmSnippet = body => ((body || '').split(/\n{2,}/)[0] || '').replace(/\s+/g, ' ').trim();
+const dmSnippet = body => euroSym(((body || '').split(/\n{2,}/)[0] || '').replace(/\s+/g, ' ').trim());
 // 正文按空行分段，每段首行缩进两格；称呼（首段，或以「：」「，」结尾）与末尾签名（最后一段）顶头不缩进
 const mailBodyHtml = body => {
     const paras = (body || '').split(/\n{2,}/);
@@ -208,7 +363,7 @@ function emailMeta(m) {
 // 右上角时间标签：回合 0（赛季序幕）显示「第一轮」，其余按送达回合
 const emailTimeLabel = m => {
     const { season, round } = emailMeta(m);
-    return `第${toChineseNum(season)}赛季·第${round <= 0 ? 1 : round}轮`;
+    return `第${toChineseNum(season)}赛季${usesNewRules() ? ' ' : '·'}第${round <= 0 ? 1 : round}轮`;   // 新界面空格分隔，旧界面保留「·」
 };
 // 邮件正文动态占位符：{budget} → 送达时记录的预算快照（缺失则取当前预算），如邮件19「夏窗预算」
 function resolveEmailBody(m) {
@@ -218,7 +373,7 @@ function resolveEmailBody(m) {
         const b = (rec && typeof rec === 'object' && rec.budget != null) ? rec.budget : gameStats.budget;
         body = body.replace(/\{budget\}/g, b);
     }
-    return body;
+    return euroSym(body);   // 新界面「1,200 万欧元」→「€1,200万」（旧界面原样）
 }
 
 function renderEmailInbox() {
@@ -340,7 +495,7 @@ function renderDMInbox() {
 }
 
 // 聊天气泡：对方(左·dm-in) / 玩家(右·dm-out) / 「正在输入」指示器
-const dmBubbleIn = t => `<div class="dm-bubble dm-in">${t.replace(/\n/g, '<br>')}</div>`;
+const dmBubbleIn = t => `<div class="dm-bubble dm-in">${euroSym(t).replace(/\n/g, '<br>')}</div>`;   // euroSym：新界面球探报价「X万欧元」→「€X万」
 const dmBubbleOut = t => `<div class="dm-bubble dm-out">${t.replace(/\n/g, '<br>')}</div>`;
 // 玩家气泡 + 尾部红色感叹号（发送后显示，示意「未被对方接收」，如消息48：回复国米后红!）
 const dmBubbleOutFail = t => `<div class="dm-out-fail"><span class="dm-fail-mark" aria-label="发送失败">!</span>${dmBubbleOut(t)}</div>`;
@@ -448,7 +603,7 @@ function renderDMThread(screen, group) {
                 rb.className = 'dm-reply';
                 rb.innerHTML = m.replies.map((r, ix) => {
                     // 选项可带 cost{label,value}：主文案下方灰色小字标签 + 红色数值（数值只在按钮上提示，不进玩家气泡）
-                    const cost = r.cost ? `<span class="dm-reply-cost">${r.cost.label} <b>${r.cost.value}</b></span>` : '';
+                    const cost = r.cost ? `<span class="dm-reply-cost">${r.cost.label} <b>${euroSym(String(r.cost.value))}</b></span>` : '';   // 新界面「-500w」→「-€500万」
                     return `<button class="dm-reply-btn" type="button" data-idx="${ix}"><span class="dm-reply-act">${r.text}</span>${cost}</button>`;
                 }).join('');
                 rb.querySelectorAll('.dm-reply-btn').forEach(btn =>
@@ -639,6 +794,7 @@ function renderForum() {
 
 // 渲染某个分区（无单独主屏，开局默认 email，靠底部标签切换）
 function renderTerminalSection(key) {
+    document.querySelectorAll('#team-news-modal .pd-confirm').forEach(el => el.remove());   // 切分区时收起挂牌确认框
     document.getElementById('terminal-screen').classList.remove('dm-thread-view', 'dm-cg', 'dm-cg-enter'); // 任何分区切换都退出私信对话视图（连带卸掉 CG 暗色皮）
     if (key === 'email') { renderEmailInbox(); return; } // 邮件 → Gmail 式收件箱
     if (key === 'dm') { renderDMInbox(); return; }        // 私信 → 可点开列表
@@ -663,17 +819,29 @@ function renderTerminalSection(key) {
             btn.addEventListener('click', () => sellScoutPlayer(btn.dataset.sell)));
         screen.querySelectorAll('.tm-detail-btn').forEach(btn =>
             btn.addEventListener('click', () => openPlayerDetail(btn.dataset.detail)));
+        // 新界面瘦身列表：点整行进档案页；行内「挂牌」按钮 → 确认框（不冒泡到行）
+        screen.querySelectorAll('.tpl-row[data-detail]').forEach(row => {
+            row.addEventListener('click', e => { if (!e.target.closest('.tpl-act')) openPlayerDetail(row.dataset.detail); });
+            row.addEventListener('keydown', e => { if (e.key === 'Enter') openPlayerDetail(row.dataset.detail); });
+        });
+        screen.querySelectorAll('.tpl-sell[data-sell]').forEach(btn =>
+            btn.addEventListener('click', () => sellScoutPlayer(btn.dataset.sell)));
     }
     wireNotifyToggle(screen);
     buildTerminalTabbar(key);
 }
 
-document.getElementById('show-team-news-btn').addEventListener('click', () => {
+// 入口：旧界面「球队消息」按钮（无 data-sec → 落在「邮件」）；
+// 新界面手机：气泡 #show-team-news-btn[data-sec=dm] → 私信，信封 #phone-mail-btn[data-sec=email] → 邮件，
+// 第二行小人 #phone-players-btn[data-sec=players] → 球员档案（该分区无未读概念，不挂红点）
+function openTeamNews(sec) {
     setTerminalClock();
-    renderTerminalSection('email'); // 默认停留在「邮件」
+    renderTerminalSection(sec || 'email'); // 默认停留在「邮件」
     document.getElementById('team-news-modal').classList.remove('hidden');
     document.body.classList.add('terminal-modal-open'); // 锁定主界面滚动
-});
+}
+document.querySelectorAll('#show-team-news-btn, #phone-mail-btn, #phone-players-btn').forEach(btn =>
+    btn.addEventListener('click', () => openTeamNews(btn.dataset.sec)));
 closeOnOverlayClick('team-news-modal'); // 点击界面外（暗色背景）关闭
 // 关闭终端时解除主界面滚动锁定
 document.getElementById('team-news-modal').addEventListener('click', e => {

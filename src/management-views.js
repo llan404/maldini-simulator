@@ -156,7 +156,7 @@ document.getElementById('show-history-btn').addEventListener('click', () => {
         const statLabels = { trust:'董事会信任度', media:'媒体声望', fans:'球迷满意度', player:'球员状态', budget:'预算' };
         [...choiceHistory].reverse().forEach(entry => {
             const parts = entry.note
-                ? entry.note
+                ? euroSym(entry.note)   // 新界面「托莫里身价 -X万欧元」→「-€X万」（旧界面原样）
                 : Object.entries(entry.effects)
                     .map(([k, v]) => {
                         const cls = v > 0 ? 'history-eff-pos' : 'history-eff-neg';

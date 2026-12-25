@@ -92,8 +92,9 @@ function applyLoadedSave(save) {
         seasonEndPending = false;
         startMatchBtn.textContent = '开始比赛';
         resetEventBtns('');
-        startMatchBtn.disabled = decisionPoints < 2;
+        refreshStartBtn(); // 旧界面：决策点满 2；新界面：没有待处理的议程卡
     }
+    if (usesNewRules()) policyOnLoad(); // 旧存档没有 policyState → 补默认值；清掉过时的周结算
     updateMagicPhoneBtn();
     restoreTerminalMsgState(save.terminalMsgState); // 先复位静态邮件/私信可变态，再套用存档快照（未回复的私信读档后仍可回复）
     updateTeamNewsDot(); // 读档后按未读/通知设置刷新主按钮红点
@@ -117,7 +118,7 @@ function renderArchiveSlots() {
         if (save) {
             const d1 = document.createElement('div');
             d1.className = 'archive-slot-detail';
-            d1.textContent = `第${toChineseNum(save.gameStats.season)}赛季 · 第${save.gameStats.round}轮`;
+            d1.textContent = `第${toChineseNum(save.gameStats.season)}赛季${usesNewRules() ? ' ' : ' · '}第${save.gameStats.round}轮`;   // 新界面空格分隔，旧界面保留「 · 」
             const d2 = document.createElement('div');
             d2.className = 'archive-slot-detail';
             d2.style.color = '#7a6753';
@@ -207,6 +208,8 @@ document.getElementById('close-archive-modal').addEventListener('click', () => {
 // ===== 结局图鉴 =====
 function renderGallery() {
     const achieved = getAchievedEndings();
+    // 新界面：全部结局开放（都显示标题、都能点开预览），已达成的由样式打星（.achieved）；旧界面仍是解锁制
+    const openAll = usesNewRules();
     const grid = document.getElementById('gallery-grid');
     grid.innerHTML = '';
     Object.entries(endings)
@@ -215,13 +218,21 @@ function renderGallery() {
         .forEach(([key, ending]) => {
             const unlocked = achieved.includes(key);
             const card = document.createElement('div');
-            card.className = 'gallery-card ' + (unlocked ? 'achieved' : 'locked');
-            // 隐藏结局未解锁时遮蔽标题
-            const titleText = (ending.hidden && !unlocked) ? '？？？' : ending.title;
+            card.className = 'gallery-card ' + (unlocked ? 'achieved' : (openAll ? 'open' : 'locked'));
+            // 隐藏结局未解锁时遮蔽标题（仅旧界面）
+            const titleText = (ending.hidden && !unlocked && !openAll) ? '？？？' : ending.title;
             card.innerHTML = `
                 <span class="gallery-card-no">No.${String(ending.id).padStart(2, '0')}</span>
                 <span class="gallery-card-title">${titleText}</span>`;
-            if (unlocked) {
+            if (openAll) {
+                card.tabIndex = 0;
+                card.setAttribute('role', 'button');
+                card.setAttribute('aria-label', ending.title + (unlocked ? '（已达成）' : ''));
+                card.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showGalleryDetail(ending); }
+                });
+            }
+            if (unlocked || openAll) {
                 card.addEventListener('click', () => showGalleryDetail(ending));
             }
             grid.appendChild(card);
@@ -250,10 +261,14 @@ document.getElementById('close-gallery-modal').addEventListener('click', () => {
 // ===== 魔力电话（紫色道具）=====
 const MAGIC_CG_SRC = 'Picture_Ending/Milan_CloseEyes.jpg'; // 使用回执卡上一闪而过的立绘（与「她来了」结局同一张闭眼帧）
 
+// 新界面按钮在「开始比赛」右侧（.desk #magic-phone-btn，未解锁 .hidden 时不显示，见 style.css「④-2 魔力电话」）；
+// 旧界面未解锁时整个隐藏。按钮不存在时静默跳过
 function updateMagicPhoneBtn() {
     const btn = document.getElementById('magic-phone-btn');
+    if (!btn) return;
     if (gameStats.magicPhoneUnlocked) btn.classList.remove('hidden');
     else btn.classList.add('hidden');
+    btn.disabled = !gameStats.magicPhoneUnlocked;   // 未解锁时一并 disabled（双保险；隐藏时本就点不到）
 }
 
 // cgSrc：可选，给卡片铺一张一闪而过的立绘水印（样式见 style.css 的 .magic-cg）
@@ -307,7 +322,8 @@ function useMagicPhone() {
     ], MAGIC_CG_SRC);
 }
 
-document.getElementById('magic-phone-btn').addEventListener('click', () => {
+const magicPhoneBtn = document.getElementById('magic-phone-btn');
+if (magicPhoneBtn) magicPhoneBtn.addEventListener('click', () => {
     // 立绘 7.6MB，首次用时现拉会赶不上那 1 秒的闪现 —— 趁玩家读确认卡的这几秒先解码好
     const pre = new Image();
     pre.src = MAGIC_CG_SRC;

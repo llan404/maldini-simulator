@@ -44,12 +44,12 @@ function uclBaseCoeff() {
     return Math.min(0.85, 0.80 + 0.01 * n);
 }
 // 球员状态修正：(player−50)/200，约 ±0.25
-function uclPlayerMod() { return Math.max(-0.25, Math.min(0.25, (gameStats.player - 50) / 200)); }
+function uclPlayerMod() { return Math.max(-0.25, Math.min(0.25, (gameStats.player - injuryLoad() - 50) / 200)); }   // 新界面扣伤停折损（injury-system.js）
 // 大场面修正：签下 03（法国中锋）、06（上帝的指挥）各 +0.05，都没买 −0.05
 function uclBigMatchMod() {
     let c = 0;
-    if (gameStats.signedPlayers.includes('striker_fr')) c++;
-    if (gameStats.signedPlayers.includes('maestro')) c++;
+    if (gameStats.signedPlayers.includes('striker_fr') && !injuryActive('striker_fr')) c++;   // 伤停的不算（新界面）
+    if (gameStats.signedPlayers.includes('maestro') && !injuryActive('maestro')) c++;
     return c === 0 ? -0.05 : c === 1 ? 0.05 : 0.10;
 }
 // 难度修正：中等 +0.05，困难 −0.05
@@ -82,6 +82,9 @@ function drawUclFixtures() {
     const ko = rest.slice(0, 4).sort((a, b) => uclTierRank[a.tier] - uclTierRank[b.tier]);
     return { group, r16: ko[0], qf: ko[1], sf: ko[2], final: ko[3] };
 }
+
+// 欧战奖金写法：新界面「€900万」，旧界面保留「900w欧元」
+const uclBonusTxt = b => usesNewRules() ? `€${b}万` : `${b}w欧元`;
 
 // ---- 欧冠卡片（蓝色样式，复用随机事件弹窗）----
 function renderUclCard(title, html, options) {
@@ -166,6 +169,7 @@ function playUclKnockout(decision) {
     const opp = gameStats.uclFixtures[info.key];
     const decMod = decision === 'push' ? 0.1 : -0.1;
     if (decision === 'push') updateStat('player', -10); // 淘汰赛全力争胜统一 -10
+    if (decision === 'push') injuryOnPush();            // 新界面：之后 2 周受伤概率 ×1.5
     const wr = uclWinRate(opp.tier, 'ko', decMod);
     const advanced = Math.random() < (wr.win + 0.5 * wr.draw); // 平局点球各半
     applyUclRewards(uclRewards[info.key][advanced ? 'win' : 'out']);
@@ -179,7 +183,7 @@ function playUclKnockout(decision) {
         if (info.next === 'final') { gameStats.uclReachedFinal = true; gameStats.uclFinalCount = (gameStats.uclFinalCount || 0) + 1; }
         const bonus = uclRewards[info.key].win.budget;
         renderUclCard(`晋级${info.nextLabel}！`,
-            `你们以 <b>${score}</b> 击败${opp.name}，<span class="ucl-hl">晋级${info.nextLabel}！</span><br>球队获得奖金${bonus}w欧元！`,
+            `你们以 <b>${score}</b> 击败${opp.name}，<span class="ucl-hl">晋级${info.nextLabel}！</span><br>球队获得奖金${uclBonusTxt(bonus)}！`,
             [{ text: '确认', onClick: uclCloseToGame }]);
     } else {
         gameStats.uclStage = 'out';
@@ -208,7 +212,7 @@ function playUclFinal(option) {
         gameStats.uclStage = 'champion';
         const bonus = uclRewards.final.win.budget;
         renderUclCard(`${euroLabel()}夺冠！`,
-            `决赛 <b>${score}</b> 击败${opp.name}，<span class="ucl-hl">捧起了${euroTrophy()}！</span><br>球队获得奖金${bonus}w欧元！`,
+            `决赛 <b>${score}</b> 击败${opp.name}，<span class="ucl-hl">捧起了${euroTrophy()}！</span><br>球队获得奖金${uclBonusTxt(bonus)}！`,
             [{ text: '确认', onClick: uclCloseToGame }]);
     } else {
         gameStats.uclStage = 'out';
@@ -241,7 +245,7 @@ function oppHasHomeAdvantage(opp, venue) {
 function squadUclTagCount() {
     return gameStats.signedPlayers.filter(id => {
         const p = transferBuyPlayers.find(b => b.id === id);
-        return p && p.uclTag;
+        return p && p.uclTag && !injuryActive(id);   // 伤停的不算（新界面）
     }).length;
 }
 
@@ -308,13 +312,46 @@ function showUclFinalCard() {
                 <div class="ucl-final-name">${info.full}</div>
             </div>
         </div>
-        <div class="ucl-final-venue">${venue.city}·${venue.stadium}</div>
+        <div class="ucl-final-venue">${venue.city}·${venue.stadium}</div>`;
+    const narrHtml = `
         <div class="ucl-final-narr">${narr1}</div>
         <div class="ucl-final-narr">他们听从你的建议，你的一切对于${euroLabel()}赛场的建议，你选择：</div>`;
-    renderUclCard('最后一战', html, pickUclFinalChoices().map(o => ({
+    const choices = pickUclFinalChoices().map(o => ({
         text: o.note ? `${o.text}${o.note}` : o.text,
         onClick: () => playUclFinal(o)
-    })));
+    }));
+    if (document.body.classList.contains('ui-old')) {
+        renderUclCard('最后一战', html + narrHtml, choices);   // 旧界面：原样
+        return;
+    }
+    // 新界面：标题位换成一张「决赛秩序册封面」，正文只留「最后一战」小标题 + 旁白
+    renderUclCard('最后一战', `<div class="ucl-final-kicker">最后一战</div>${narrHtml}`, choices);
+    document.getElementById('random-event-title').innerHTML = uclFinalCoverHtml(opp, info, venue, badge);
+}
+
+// 决赛秩序册封面（新界面）：届数 / 日期按赛季取真实历届决赛（第 1 赛季 = 2018/19），场地沿用 uclFinalVenues
+const uclFinalMeta = {
+    ucl: { 1: [64, '2019年6月1日', '星期六'], 2: [65, '2020年8月23日', '星期日'], 3: [66, '2021年5月29日', '星期六'],
+           4: [67, '2022年5月28日', '星期六'], 5: [68, '2023年6月10日', '星期六'] },
+    uel: { 1: [48, '2019年5月29日', '星期三'], 2: [49, '2020年8月21日', '星期五'], 3: [50, '2021年5月26日', '星期三'],
+           4: [51, '2022年5月18日', '星期三'], 5: [52, '2023年5月31日', '星期三'] }
+};
+function uclFinalCoverHtml(opp, info, venue, badge) {
+    const type = gameStats.euroType === 'uel' ? 'uel' : 'ucl';
+    const [no, date, dow] = uclFinalMeta[type][gameStats.season] || uclFinalMeta[type][1];
+    const comp = type === 'uel' ? '欧洲联赛' : '欧洲冠军联赛';
+    // --n = 对手队名字数，CSS 据此缩字号，长队名也不出版心
+    return `
+        <div class="ufc" style="--n:${info.full.length}">
+            <div class="ufc-art" aria-hidden="true"></div>
+            <div class="ufc-head"><span class="ufc-no">第 ${no} 届</span><span class="ufc-comp">${comp}</span><span class="ufc-stage">决赛</span></div>
+            <div class="ufc-crest ufc-crest--a">${badge('AC Milan', 'ACM')}</div><span class="ufc-name ufc-name--a">AC米兰</span>
+            <span class="ufc-vs">vs</span>
+            <div class="ufc-crest ufc-crest--b">${badge(opp.name, info.abbr)}</div><span class="ufc-name ufc-name--b">${info.full}</span>
+            <div class="ufc-when">${date}　${dow}　21:00 开球</div>
+            <div class="ufc-venue" style="--m:${Math.max(venue.stadium.length, 5)}"><span class="ufc-city">${venue.city}</span><span class="ufc-stadium">${venue.stadium}</span></div>
+            <div class="ufc-foot">售价 €10</div>
+        </div>`;
 }
 
 // 赛后检查是否到欧战节点（小组赛果 / 淘汰赛决策 / 决赛最后一战）；显示则返回 true
@@ -324,7 +361,7 @@ function maybeShowUclCard() {
     if (gameStats.uclStage === 'group' && gameStats.round >= 10) {
         resolveUclGroup();
         const c = `${euroLabel()}小组赛结束，你们以小组第${gameStats.uclGroupPos}${gameStats.uclQualified ? '出线' : '出局'}。` +
-            (gameStats.uclQualified ? '<br>球队获得奖金500w欧元！' : '');
+            (gameStats.uclQualified ? `<br>球队获得奖金${uclBonusTxt(500)}！` : '');
         renderUclCard('小组赛赛果', c, [{ text: '确认', onClick: uclCloseToGame }]);
         return true;
     }

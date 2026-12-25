@@ -37,10 +37,8 @@ html, body {
    in-main 由 JS 在显示 #main-interface 时挂上、重新开始时摘掉。
    背景铺在 body 上并 fixed，滚动时四周始终是同一张方格纸、不跟着内容跑。 */
 body.in-main:not(.ui-old) {
-    background-color: #F0EBE1;
-    background-image:
-        repeating-linear-gradient(0deg,  rgba(138,152,172,0.16) 0 1px, transparent 1px 22px),
-        repeating-linear-gradient(90deg, rgba(138,152,172,0.16) 0 1px, transparent 1px 22px);
+    background-color: #F3EFE3;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.40 0 0 0 0 0.32 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-attachment: fixed;
 }
 
@@ -358,6 +356,16 @@ button:hover {
     font-weight: 700;
     color: #5a4530;
 }
+
+/* 新界面周报：本周工资一行（wageWeeklyReportHtml；样式同「当前效果」行，欠薪时整行红字） */
+.news-wage.news-wage-arrears,
+.news-wage.news-wage-arrears .news-effects-label { color: #b3261e; }
+
+/* 新界面周报：本周方针结算（policyWeeklyReportHtml；2026-12-25 起周报不再插这一行，规则留作备用） */
+.news-policy .pe-pos { color: #2f6e2e; font-style: normal; }
+.news-policy .pe-neg { color: #8B0000; font-style: normal; }
+.news-policy-src { font-size: 0.66rem; color: #a08b78; }
+.history-note-label { color: #7a6753; }
 
 .season-end-note {
     padding: 6px 0 10px;
@@ -2542,6 +2550,11 @@ body.terminal-modal-open { overflow: hidden; }
 }
 .tm-sell-btn:hover { background: #000; }
 .tm-sell-btn:active { transform: translateY(1px); }
+/* 新界面·球员工资：出售改为「挂牌」，下个转会窗才离队（已挂牌小签 + 说明小字；无法挂牌时按钮置灰） */
+body:not(.ui-old) #team-news-modal .tm-sell-btn:disabled,
+body:not(.ui-old) #team-news-modal .tm-sell-btn:disabled:hover { background: transparent; color: #a39b92; border-color: #d6cfc6; cursor: default; transform: none; }
+.tm-listed { flex-shrink: 0; padding: 3px 9px; border: 1px solid #b3261e; border-radius: 6px; color: #b3261e; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; }
+.tm-sell-note { margin-top: -3px; text-align: left; font-size: 0.68rem; line-height: 1.45; color: #8a7f74; }
 /* 球员行左侧「详情」按钮 → 终端内查看其转会窗卡片 */
 .tm-detail-btn {
     flex-shrink: 0; margin-right: 9px;
@@ -2577,6 +2590,169 @@ body.terminal-modal-open { overflow: hidden; }
 .tm-growth-bar { display: flex; gap: 3px; flex: 1; }
 .tm-growth-cell { flex: 1; height: 11px; border-radius: 2px; background: #e3dfd6; }
 .tm-growth-cell.on { background: #c92a2a; }
+
+/* 新界面·球员档案（openPlayerDetail → playerDossierHtml；旧界面仍是上面的 .tm-detail-*）
+   层级：名字 + 标签 → 周薪（红字）| 身体状况 → 成长值进度条 → 挂牌（红色实心按钮 + 生效 / 到账说明）→ 次要：签约加成 / 身价 / 简介
+   纸件写法：白卡纸 + 单细线分隔；进度条 = 墨线框 + 每 1 点一道淡刻度，墨色斜排线填充（满 10 实心墨），同转会窗意向条；不倾斜、无印章 */
+body:not(.ui-old) #team-news-modal .pd-wrap { padding: 2px 0 6px; text-align: left; }
+body:not(.ui-old) #team-news-modal .pd-card {
+    display: flex; flex-direction: column; gap: 12px;
+    background: var(--p-paper); border: 1px solid var(--p-rule); border-radius: 3px;
+    padding: 14px 14px 13px; color: var(--p-ink-2); font-family: var(--p-font);
+    font-variant-numeric: lining-nums;   /* Cormorant 默认旧式数字（3 / 9 下沉），档案页数字一律等高 */
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+body:not(.ui-old) #team-news-modal .pd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+body:not(.ui-old) #team-news-modal .pd-name { font-size: 1.05rem; font-weight: 700; color: var(--p-ink); line-height: 1.3; }
+body:not(.ui-old) #team-news-modal .pd-head .tm-tags { flex-shrink: 0; display: flex; gap: 4px; padding-top: 2px; }
+body:not(.ui-old) #team-news-modal .pd-head .tm-tag { font-size: 0.6rem; padding: 2px 7px; }
+body:not(.ui-old) #team-news-modal .pd-code { margin-top: -10px; font-size: 0.72rem; color: var(--p-mute); }
+/* 关键两格：周薪 | 身体状况（上下各一道细线，中间不加竖线） */
+body:not(.ui-old) #team-news-modal .pd-keys {
+    display: grid; grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--p-rule); border-bottom: 1px solid var(--p-rule);
+}
+body:not(.ui-old) #team-news-modal .pd-key { padding: 9px 0 8px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+body:not(.ui-old) #team-news-modal .pd-key + .pd-key { padding-left: 12px; }
+body:not(.ui-old) #team-news-modal .pd-k-label { font-size: 0.7rem; color: var(--p-mute); letter-spacing: 0.08em; }
+body:not(.ui-old) #team-news-modal .pd-k-val { font-size: 1.15rem; font-weight: 700; color: var(--p-ink); line-height: 1.25; white-space: nowrap; }
+body:not(.ui-old) #team-news-modal .pd-k-val.pd-wage { color: var(--p-red); font-size: 1.5rem; line-height: 1.15; font-variant-numeric: lining-nums; }
+body:not(.ui-old) #team-news-modal .pd-inj-hurt { color: var(--p-red); }
+body:not(.ui-old) #team-news-modal .pd-k-sub { font-size: 0.66rem; color: var(--p-mute); }
+/* 成长值进度条 */
+body:not(.ui-old) #team-news-modal .pd-growth { display: flex; flex-direction: column; gap: 6px; }
+body:not(.ui-old) #team-news-modal .pd-growth-top { display: flex; align-items: baseline; justify-content: space-between; }
+body:not(.ui-old) #team-news-modal .pd-growth-num { font-size: 0.8rem; color: var(--p-mute); font-variant-numeric: lining-nums; }
+body:not(.ui-old) #team-news-modal .pd-growth-num b { font-size: 1.1rem; color: var(--p-ink); }
+body:not(.ui-old) #team-news-modal .pd-growth-bar {
+    position: relative; height: 12px;
+    border: 1px solid var(--p-ink);
+    background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(47, 42, 38, 0.2) calc(10% - 1px) 10%);
+}
+body:not(.ui-old) #team-news-modal .pd-growth-fill {
+    height: 100%;
+    background: repeating-linear-gradient(-55deg, var(--p-ink-2) 0 1.4px, transparent 1.4px 4px);
+    border-right: 1.5px solid var(--p-ink);
+}
+body:not(.ui-old) #team-news-modal .pd-growth-fill.pd-full { background: var(--p-ink); border-right: none; }
+/* 挂牌：红色实心按钮（置灰 = 无法挂牌 / 暂无买家；已挂牌 = 红框红字小签）+ 右侧两行说明 */
+body:not(.ui-old) #team-news-modal .pd-sell { display: flex; align-items: center; gap: 10px; }
+body:not(.ui-old) #team-news-modal .pd-sell-btn {
+    flex-shrink: 0; min-width: 5.8em; box-sizing: border-box;   /* 「已挂牌」是 span，统一 border-box 才和按钮同宽 */
+    padding: 7px 10px; border: 1.5px solid var(--p-red); border-radius: 2px;
+    background: var(--p-red); color: var(--p-paper);
+    font-family: var(--p-font); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.08em; text-align: center;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+body:not(.ui-old) #team-news-modal .pd-sell-btn:hover:not(:disabled) { background: #a8261f; border-color: #a8261f; }
+body:not(.ui-old) #team-news-modal .pd-sell-btn:active:not(:disabled) { transform: translateY(1px); }
+body:not(.ui-old) #team-news-modal .pd-sell-btn:disabled { background: transparent; border-color: #cfc6ba; color: #a39b92; cursor: default; }
+body:not(.ui-old) #team-news-modal .pd-sell-btn.pd-sell-listed { background: transparent; color: var(--p-red); cursor: default; }
+body:not(.ui-old) #team-news-modal .pd-sell-text { font-size: 0.74rem; line-height: 1.45; color: var(--p-ink-2); min-width: 0; }
+body:not(.ui-old) #team-news-modal .pd-sell-text > div { white-space: nowrap; }   /* 每行一句，不在句中折行（360 宽也放得下） */
+body:not(.ui-old) #team-news-modal .pd-sell-text b { color: var(--p-red); font-size: 0.9rem; }
+body:not(.ui-old) #team-news-modal .pd-sell-text.pd-sell-mute { color: var(--p-mute); }
+/* 次要信息：签约加成 / 身价 / 简介（小字灰墨） */
+body:not(.ui-old) #team-news-modal .pd-minor {
+    display: flex; flex-direction: column; gap: 5px;
+    border-top: 1px solid var(--p-rule); padding-top: 10px;
+    font-size: 0.72rem; color: var(--p-mute);
+}
+body:not(.ui-old) #team-news-modal .pd-minor-row { display: flex; gap: 10px; align-items: baseline; }
+body:not(.ui-old) #team-news-modal .pd-minor-k { flex-shrink: 0; width: 4.6em; color: var(--p-mute); }
+body:not(.ui-old) #team-news-modal .pd-minor-row > span:last-child { color: var(--p-ink-2); }
+body:not(.ui-old) #team-news-modal .pd-fxs { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+body:not(.ui-old) #team-news-modal .pd-fx b.pd-pos { color: var(--p-green); }
+body:not(.ui-old) #team-news-modal .pd-fx b.pd-neg { color: var(--p-red); }
+body:not(.ui-old) #team-news-modal .pd-desc { margin-top: 3px; line-height: 1.7; color: var(--p-ink-2); opacity: 0.85; }
+body:not(.ui-old) #team-news-modal .pd-k-const { margin-top: 2px; font-size: 0.66rem; color: var(--p-red); letter-spacing: 0.04em; }   /* 体质（玻璃体质 / 体检存疑） */
+
+/* 新界面·球员列表（瘦身版 renderTerminalPlayersNew）：一行 = 名字 / 周薪 / 状况 / 挂牌；细线分行，点整行进档案页 */
+body:not(.ui-old) #team-news-modal .tpl-list {
+    display: flex; flex-direction: column;
+    background: var(--p-paper); border: 1px solid var(--p-rule); border-radius: 3px;
+    padding: 2px 12px; font-family: var(--p-font); font-variant-numeric: lining-nums;
+}
+body:not(.ui-old) #team-news-modal .tpl-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) 4.6em; align-items: center; gap: 10px;
+    padding: 7px 0 6px;
+    border-bottom: 1px solid var(--p-rule);
+    color: var(--p-ink); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+body:not(.ui-old) #team-news-modal .tpl-row:last-child { border-bottom: none; }
+body:not(.ui-old) #team-news-modal .tpl-row:hover { background: rgba(47, 42, 38, 0.035); }
+/* 左：第一行名字，第二行「周薪 €X万 · 健康」；右：挂牌按钮跨两行居中 */
+body:not(.ui-old) #team-news-modal .tpl-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+body:not(.ui-old) #team-news-modal .tpl-name { font-size: 0.88rem; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body:not(.ui-old) #team-news-modal .tpl-meta { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; line-height: 1.3; }
+body:not(.ui-old) #team-news-modal .tpl-k { font-size: 0.66rem; color: var(--p-mute); }
+body:not(.ui-old) #team-news-modal .tpl-wage { font-size: 0.86rem; font-weight: 700; color: var(--p-red); }
+body:not(.ui-old) #team-news-modal .tpl-dot { color: var(--p-mute); font-size: 0.7rem; }
+body:not(.ui-old) #team-news-modal .tpl-health { font-size: 0.72rem; color: var(--p-ink-2); }
+body:not(.ui-old) #team-news-modal .tpl-health.tpl-hurt { color: var(--p-red); font-weight: 700; }
+body:not(.ui-old) #team-news-modal .tpl-act { display: flex; justify-content: flex-end; position: relative; }
+/* 伤病中的医疗标记：白色正方形 + 红十字，挂在出售按钮左侧（绝对定位，不改按钮列宽） */
+body:not(.ui-old) #team-news-modal .tpl-med {
+    position: absolute; right: 100%; top: 50%; transform: translateY(-50%);
+    margin-right: 6px; width: 20px; height: 20px; line-height: 0;
+    color: var(--p-red); filter: drop-shadow(0 1px 1px rgba(40, 30, 20, 0.18));
+}
+body:not(.ui-old) #team-news-modal .tpl-med svg { display: block; width: 100%; height: 100%; }
+body:not(.ui-old) #team-news-modal .tpl-row.tpl-has-med .tpl-main { padding-right: 18px; }
+body:not(.ui-old) #team-news-modal .tpl-sell {
+    box-sizing: border-box; width: 100%; padding: 4px 0;
+    border: 1.5px solid var(--p-red); border-radius: 2px; background: var(--p-red); color: var(--p-paper);
+    font-family: var(--p-font); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; cursor: pointer;
+}
+body:not(.ui-old) #team-news-modal .tpl-sell:hover:not(:disabled) { background: #a8261f; border-color: #a8261f; }
+body:not(.ui-old) #team-news-modal .tpl-sell:disabled { background: transparent; border-color: #cfc6ba; color: #a39b92; cursor: default; font-size: 0.66rem; letter-spacing: 0; }
+body:not(.ui-old) #team-news-modal .tpl-listed {
+    box-sizing: border-box; width: 100%; padding: 3px 0; text-align: center;
+    border: 1.5px solid var(--p-red); border-radius: 2px; color: var(--p-red);
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap;
+}
+
+/* 新界面·名单末尾「医疗团队」行（injury-system.js 的 injuryMedicalRowHtml，已请理疗团队时出现）：
+   不可点进档案；右侧「解雇」= 墨色细线框（与红色实心「挂牌」区分） */
+body:not(.ui-old) #team-news-modal .tpl-row.tpl-medical { cursor: default; }
+body:not(.ui-old) #team-news-modal .tpl-row.tpl-medical:hover { background: none; }
+body:not(.ui-old) #team-news-modal .tpl-medical-eff { font-size: 0.68rem; line-height: 1.35; color: var(--p-mute); white-space: nowrap; }   /* 第三行：效果说明 */
+body:not(.ui-old) #team-news-modal .tpl-fire {
+    box-sizing: border-box; width: 100%; padding: 4px 0;
+    border: 1px solid var(--p-ink); border-radius: 2px; background: transparent; color: var(--p-ink);
+    font-family: var(--p-font); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; cursor: pointer;
+}
+body:not(.ui-old) #team-news-modal .tpl-fire:hover { background: rgba(47, 42, 38, 0.06); }
+
+/* 新界面·挂牌确认框（playerSaleConfirm）：盖在手机屏上的纸件小卡，摆正；取消 = 细线框，确认 = 红色实心 */
+body:not(.ui-old) #team-news-modal .terminal-phone { position: relative; }
+body:not(.ui-old) #team-news-modal .pd-confirm {
+    position: absolute; inset: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center; padding: 0 18px;
+    background: rgba(29, 27, 25, 0.38);
+}
+body:not(.ui-old) #team-news-modal .pd-confirm-card {
+    width: 100%; box-sizing: border-box;
+    background: var(--p-paper); border: 1px solid var(--p-rule); border-radius: 3px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    padding: 16px 16px 14px; font-family: var(--p-font); font-variant-numeric: lining-nums;
+    color: var(--p-ink-2); text-align: left;
+}
+body:not(.ui-old) #team-news-modal .pd-confirm-title { font-size: 1rem; font-weight: 700; color: var(--p-ink); line-height: 1.35; }
+body:not(.ui-old) #team-news-modal .pd-confirm-price { margin-top: 10px; font-size: 0.84rem; }
+body:not(.ui-old) #team-news-modal .pd-confirm-price b { color: var(--p-red); font-size: 1.25rem; }
+body:not(.ui-old) #team-news-modal .pd-confirm-basis { margin-top: 2px; font-size: 0.68rem; color: var(--p-mute); }
+body:not(.ui-old) #team-news-modal .pd-confirm-note {
+    margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--p-rule);
+    font-size: 0.74rem; line-height: 1.55;
+}
+body:not(.ui-old) #team-news-modal .pd-confirm-btns { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+body:not(.ui-old) #team-news-modal .pd-confirm-btns button {
+    padding: 8px 0; border-radius: 2px; font-family: var(--p-font); font-size: 0.84rem; font-weight: 700; letter-spacing: 0.08em; cursor: pointer;
+}
+body:not(.ui-old) #team-news-modal .pd-confirm-no { background: transparent; border: 1px solid var(--p-ink); color: var(--p-ink); }
+body:not(.ui-old) #team-news-modal .pd-confirm-yes { background: var(--p-red); border: 1.5px solid var(--p-red); color: var(--p-paper); }
+body:not(.ui-old) #team-news-modal .pd-confirm-yes:hover { background: #a8261f; border-color: #a8261f; }
 
 /* 底部标签栏：选中=淡红 */
 .terminal-tabbar { flex-shrink: 0; display: flex; border-top: 1px solid rgba(28, 25, 22, 0.1); background: #fff; }
@@ -3318,17 +3494,19 @@ body.terminal-modal-open { overflow: hidden; }
     --director-red: #D21F19;
     --director-red-deep: #8E1310; /* 进度条专用的暗红，比名片主红更沉 */
     --director-black: #242424;
-    --director-paper: #F2EBCF;
+    --director-paper: #F4EEE3;   /* 米白（原 #F2EBCF 在黑底上偏黄绿） */
     position: relative;
     isolation: isolate;
     container-type: inline-size;
     width: 100%;
-    aspect-ratio: 16 / 9;
+    /* 长宽比照示意图量得（示意图里名片 616×373）；原来的 16/9 太扁，
+       竖排姓名和四行数值都被挤到出框。改这里就能整体调胖瘦。 */
+    aspect-ratio: var(--card-ar, 1.652);
     box-sizing: border-box;
     display: grid;
     grid-template-columns: 29% minmax(0, 1fr);
     overflow: hidden;
-    padding: clamp(15px, 5.2vw, 23px);
+    padding: 7.49cqw;
     background:
         radial-gradient(circle at 16% 22%, rgba(255,255,255,0.025), transparent 34%),
         linear-gradient(104deg, #202020 0%, var(--director-black) 56%, #212121 100%);
@@ -3341,7 +3519,7 @@ body.terminal-modal-open { overflow: hidden; }
     content: "";
     position: absolute;
     z-index: 3;
-    inset: clamp(7px, 2.4vw, 11px);
+    inset: 3.46cqw;
     border: 1.5px solid var(--director-red);
     box-shadow: inset 0 0 0 1px rgba(210, 31, 25, 0.16);
     pointer-events: none;
@@ -3362,10 +3540,12 @@ body.terminal-modal-open { overflow: hidden; }
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    transform: translate(-50%, -50%) rotate(-90deg);
+    /* 平移量抽成变量，供微调器单独挪动竖排姓名（与右侧内容互不影响）。
+       translate 在 rotate 外层，所以 dx/dy 就是屏幕上的左右/上下。 */
+    transform: translate(calc(-50% + var(--name-dx, 0cqw)), calc(-50% + var(--name-dy, 0cqw))) rotate(-90deg);
     transform-origin: center;
     color: var(--director-red);
-    font-size: clamp(2.35rem, 12.3cqw, 3.15rem);
+    font-size: var(--name-size, 11.4cqw);
     font-weight: 400;
     line-height: 0.92;
     letter-spacing: -0.04em;
@@ -3396,14 +3576,16 @@ body.terminal-modal-open { overflow: hidden; }
     grid-template-rows: auto auto minmax(0, 1fr);
     align-content: stretch;
     margin-right: -1.5cqw;
-    padding: clamp(2px, 0.5cqw, 3px) 0 clamp(2px, 0.8cqw, 4px) 1.5cqw;
+    padding: 0.5cqw 0 0.8cqw 1.5cqw;
+    /* 右侧内容整体位移（微调器用），与竖排姓名分开调 */
+    transform: translate(var(--details-dx, 0cqw), var(--details-dy, 0cqw));
 }
 
 .director-card-header {
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: clamp(7px, 2.2cqw, 11px);
+    gap: 2.2cqw;
     /* 队徽与职务行放大后头部本就变高，这里收窄下边距把空间还给下方四行数值
        （名片是固定 16:9，头部长高会直接压缩数值区）*/
     padding-bottom: 1.6cqw;
@@ -3412,8 +3594,8 @@ body.terminal-modal-open { overflow: hidden; }
 }
 
 .director-card-crest {
-    width: clamp(27px, 9.2cqw, 38px);
-    height: clamp(44px, 14.9cqw, 61px);
+    width: 9.2cqw;
+    height: 14.9cqw;
     object-fit: contain;
     flex: 0 0 auto;
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
@@ -3426,7 +3608,7 @@ body.terminal-modal-open { overflow: hidden; }
 }
 
 .director-card-role {
-    font-size: clamp(0.95rem, 4.3vw, 1.3rem);
+    font-size: calc(6.2cqw * var(--type-scale, 1.25));
     line-height: 1.25;
     letter-spacing: 0.06em;
     white-space: nowrap;
@@ -3434,8 +3616,8 @@ body.terminal-modal-open { overflow: hidden; }
 
 /* 中文职务下方的意大利文小标 */
 .director-card-subtitle {
-    margin-top: clamp(1px, 0.4vw, 2px);
-    font-size: clamp(0.48rem, 2.1vw, 0.62rem);
+    margin-top: 0.58cqw;
+    font-size: calc(3.03cqw * var(--type-scale, 1.25));
     line-height: 1.2;
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -3444,19 +3626,19 @@ body.terminal-modal-open { overflow: hidden; }
 }
 
 .director-card-season {
-    margin-top: clamp(2px, 0.8vw, 4px);
+    margin-top: 1.15cqw;
     display: flex;
     align-items: center;
     gap: 7.3cqw;
     transform: translateY(1.1cqw); /* 较原来上移，贴近上方职务行 */
     font-variant-numeric: lining-nums;
-    font-size: clamp(0.56rem, 2.35vw, 0.7rem);
+    font-size: calc(3.39cqw * var(--type-scale, 1.25));
     letter-spacing: 0.12em;
     white-space: nowrap;
 }
 
 .director-card-divider {
-    height: clamp(8px, 2.8vw, 13px);
+    height: 4.03cqw;
     display: flex;
     align-items: center;
     padding: 0 9.2cqw 0 11.3cqw;
@@ -3471,20 +3653,20 @@ body.terminal-modal-open { overflow: hidden; }
 }
 
 .director-card-divider span {
-    width: clamp(5px, 1.6vw, 7px);
-    height: clamp(7px, 2.2vw, 10px);
-    margin: 0 clamp(14px, 4.5vw, 20px);
+    width: 2.31cqw;
+    height: 3.17cqw;
+    margin: 0 6.48cqw;
     border-radius: 50%;
     background: #111;
-    box-shadow: clamp(-15px, -3.8vw, -11px) 0 0 -1px var(--director-red),
-                clamp(11px, 3.8vw, 15px) 0 0 -1px var(--director-red);
+    box-shadow: -5.48cqw 0 0 -1px var(--director-red),
+                5.48cqw 0 0 -1px var(--director-red);
 }
 
 .director-card-stats {
     min-height: 0;
     display: grid;
     grid-template-rows: repeat(4, minmax(0, 1fr));
-    gap: clamp(4px, 1.3vw, 7px);
+    gap: 1.87cqw;
 }
 
 .director-stat {
@@ -3492,9 +3674,9 @@ body.terminal-modal-open { overflow: hidden; }
     min-width: 0;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(66px, 0.9fr) minmax(0, 1.65fr) minmax(22px, 0.35fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.65fr) minmax(0, 0.34fr);
     align-items: center;
-    gap: clamp(4px, 1.4vw, 7px);
+    gap: 2.02cqw;
 }
 
 .director-stat .stat-card-head {
@@ -3502,13 +3684,16 @@ body.terminal-modal-open { overflow: hidden; }
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: clamp(9px, 3.4cqw, 16px); /* 数值名称与其后「?」说明按钮（连同圆圈）之间的间距，加大即把「?」整体右推 */
+    gap: 3.4cqw; /* 数值名称与其后「?」说明按钮之间的间距（新界面已隐藏该按钮，见下） */
 }
+
+/* 新界面不显示四项数值的「?」说明按钮（JS 仍照常注入，旧界面不受影响）*/
+.desk .director-stat .stat-help { display: none; }
 
 .director-stat .stat-card-title {
     min-width: 0;
     color: var(--director-paper);
-    font-size: clamp(0.56rem, 2.25vw, 0.68rem);
+    font-size: calc(3.24cqw * var(--type-scale, 1.25));
     font-weight: 400;
     line-height: 1;
     letter-spacing: 0.015em;
@@ -3517,13 +3702,13 @@ body.terminal-modal-open { overflow: hidden; }
 
 .director-stat .stat-help {
     position: static;
-    width: clamp(12px, 3.4vw, 15px);
-    height: clamp(12px, 3.4vw, 15px);
+    width: 4.9cqw;
+    height: 4.9cqw;
     flex: 0 0 auto;
     padding: 0;
-    border-color: rgba(242, 235, 207, 0.48);
-    color: rgba(242, 235, 207, 0.62);
-    font-size: clamp(0.48rem, 1.7vw, 0.58rem);
+    border-color: rgba(244, 238, 227, 0.48);
+    color: rgba(244, 238, 227, 0.62);
+    font-size: calc(2.45cqw * var(--type-scale, 1.25));
 }
 
 .director-stat .stat-help:hover {
@@ -3539,9 +3724,9 @@ body.terminal-modal-open { overflow: hidden; }
 
 .director-stat .progress-track {
     width: 100%;
-    height: clamp(7px, 2.35vw, 10px);
+    height: 3.39cqw;
     overflow: hidden;
-    border: 1px solid rgba(242, 235, 207, 0.72);
+    border: 1px solid rgba(244, 238, 227, 0.72);
     border-radius: 0;
     box-sizing: border-box;
     background: var(--director-paper);
@@ -3557,9 +3742,9 @@ body.terminal-modal-open { overflow: hidden; }
     background: repeating-linear-gradient(
         90deg,
         var(--director-red-deep) 0,
-        var(--director-red-deep) clamp(4px, 1.5cqw, 7px),
-        var(--director-black) clamp(4px, 1.5cqw, 7px),
-        var(--director-black) clamp(7px, 2.6cqw, 12px)
+        var(--director-red-deep) 1.5cqw,
+        var(--director-black) 1.5cqw,
+        var(--director-black) 2.6cqw
     );
     transition: width 0.4s ease;
 }
@@ -3567,7 +3752,7 @@ body.terminal-modal-open { overflow: hidden; }
 .director-stat .stat-card-value {
     color: var(--director-paper);
     font-variant-numeric: tabular-nums lining-nums; /* Garamond 系默认可能是不等高数字，四行数值需要对齐 */
-    font-size: clamp(0.6rem, 2.45vw, 0.76rem);
+    font-size: calc(3.53cqw * var(--type-scale, 1.25));
     font-weight: 400;
     line-height: 1;
     text-align: right;
@@ -3589,11 +3774,11 @@ body.terminal-modal-open { overflow: hidden; }
 /* 数值变动的浮字：名片是深色底，用亮红加描边+光晕才够醒目 */
 .director-card .stat-change {
     z-index: 4;
-    right: clamp(20px, 6.4vw, 30px);
+    right: 9.22cqw;
     top: 50%;
-    padding: 0 clamp(3px, 1cqw, 5px);
+    padding: 0 1cqw;
     color: #FF3B30;
-    font-size: clamp(1.05rem, 4.2vw, 1.4rem);
+    font-size: calc(6.05cqw * var(--type-scale, 1.25));
     font-weight: 700;
     letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums lining-nums;
@@ -3610,63 +3795,64 @@ body.terminal-modal-open { overflow: hidden; }
     transform: translateY(-185%) scale(1);
 }
 
-
-@media (max-width: 360px) {
-    .director-card {
-        padding: 13px;
-    }
-    .director-card::before { inset: 6px; }
-    .director-card-name {
-        font-size: clamp(2.25rem, 12.3cqw, 2.75rem);
-    }
-    .director-card-details { padding-right: 5px; }
-    .director-stat {
-        /* 首列略加宽：标题与「?」之间的间距变大后，64px 会挤不下「董事会信任度 ?」 */
-        grid-template-columns: 72px minmax(0, 1fr) 17px;
-        gap: 3px;
-    }
-    .director-stat .stat-card-title { font-size: 0.52rem; }
-    .director-stat .stat-help {
-        width: 11px;
-        height: 11px;
-        font-size: 0.46rem;
-    }
-    .director-stat .stat-card-value {
-        padding-right: 1px;
-        font-size: 0.56rem;
-    }
+/* 新界面：数值列是左对齐（数字起点 ≈ 卡内 63.4cqw），浮字改为贴在数字右侧、只轻微上浮，
+   不再沿用旧版从行右端起跳、上飘近两行的位置 */
+.desk .director-card .stat-change {
+    left: 68.5cqw; right: auto;
+    font-size: 4.6cqw;
+    line-height: 1;
+    transform-origin: left center;
+    transform: translateY(-50%) scale(0.75);
 }
+.desk .director-card .stat-change.visible { transform: translateY(-85%) scale(1); }
+
+
+/* 名片内部已全部改用 cqw（随卡宽等比），原 @media (max-width:360px) 的
+   px/rem 覆盖会破坏比例，已整块移除——窄屏不再需要单独调。 */
 
 /* ==========================================================================
-   主界面 · 拼贴桌面版式  v3.1（坐标源自 Figma 导出 Picture_Main/iPhone 17 - 1.svg）
+   主界面 · 拼贴桌面版式  v4（1:1 还原 Picture_Main/主要示意图.JPG）
    ---------------------------------------------------------------------------
-   ■ 坐标系：`.desk` 用 aspect-ratio: 100/278 锁高（高度＝宽度×2.78）。
-       - 水平 left/width：% ＝ 设计px ÷ 402 × 100（与 Figma 数值一一对应）
-       - 垂直 top/height：先按上式算出，再 ÷2.78（% 的参照是画布高）
-     Figma 画板 402×874 只覆盖到竖向 78% 处；报纸以下是尚未定稿的续排区。
-   ■ SVG 里的矩形对应**原始 PNG（含透明留白）**，线上用的是 assets/ui/ 裁边版，
-     下面每个数值都做过「alpha 包围盒 + 缩放比」修正——不能直接抄 SVG 里的数字，
-     换素材或重导 SVG 后必须重新换算。
+   ■ 坐标系：示意图画布 875×1615；新界面事件只留两行（删去 y920–1045 的后两行），
+     其下的决策条 / 手机 / 门票 / 底栏整体上移 150 → 875×1465（v4）。
+   ■ v5「拉高填满手机屏」：画布改为 iPhone 17 视口比例 402×874 → 875×1902。
+     多出的 437 按段间距分配（各段相对 v4 的下移量）：
+       照片/名片/回形针 +60 · 报纸 +150 · 事件按钮/展开区 +250 · 决策条 +350 ·
+       手机/门票/底栏 +437（贴底，手机压在底栏后的部分不变）。
+     文件夹与夹扣以文件夹顶边为基准竖向拉伸 1.2 倍（夹扣始终对齐夹管）。
+       - 水平 left/width：% ＝ 示意图 x ÷ 8.75
+       - 垂直 top/height：% ＝ v5 画布 y ÷ 19.024（v5 y ＝ 示意图 y − 150〔y≥900〕＋ 上面的下移量）
+     字号一律用 cqw（.desk 是 inline-size 容器，1cqw ＝ 示意图 8.75px）。
    ■ 两条教训（v3 翻车原因，勿回退）：
-     ① 容器单位对元素**自身**不生效：曾给 .desk 写 height:278cqw，cqw 落到
-        视口宽度解析，桌面端画布被拉到 5000px+ → 现改 aspect-ratio 锁高，
-        子元素定位全部改用 %（水平参照宽、垂直参照高，兼容性也更好）。
-     ② 别写 `.desk-deco img { width:100% }` 这类兜底宽度：特异性 (0,1,1) 会压过
-        各图层自己的宽度 (0,1,0)，回形针/门票全被放大成整幅宽——巨型回形针即此因。
+     ① 容器单位对元素**自身**不生效：.desk 自己的尺寸不能写 cqw。
+     ② 别写 `.desk-deco img { width:100% }` 这类兜底宽度：特异性会压过
+        各图层自己的宽度，回形针/门票全被放大成整幅宽。
    ■ 名片（.director-card）沿用现有组件（其内部自带 container-type，cqw 不受影响）。
    ========================================================================== */
 
 /* 进入新界面主界面后才铺满容器（开场三屏保持原留白） */
 body.in-main:not(.ui-old) #game-container {
-    max-width: 460px;
+    max-width: 480px;
     padding: 0;
 }
+
+/* 第一层的文件夹会横向溢出画布：clip 掉横向滚动条，但不影响纵向滚动。
+   ⚠ 用 clip 不用 hidden —— hidden 会把另一根轴也逼成 auto，body 会变成独立滚动容器。 */
+body.in-main:not(.ui-old),
+html:has(> body.in-main:not(.ui-old)) { overflow-x: clip; }   /* 报纸也左右出画布：html 也要 clip，否则根元素横向可滚 */
 
 /* ---------- 画布 ---------- */
 .desk {
     position: relative;
-    width: 100%;
-    aspect-ratio: 100 / 278;       /* 高度锁定为宽度的 2.78 倍，页面照常滚动 */
+    /* 一屏装下：宽度取「容器宽」与「视口高 × 402/874」的较小者（402×874 = iPhone 17 视口） */
+    width: min(100%, calc(100svh * 402 / 874));
+    margin: 0 auto;
+    aspect-ratio: 402 / 874;
+    container-type: inline-size;   /* 子元素字号用 cqw（参照画布宽） */
+    /* ⚠ 必须自成层叠上下文：否则内部各层的 z-index(1~4) 会和 .modal(z-index:1) 同台比较，
+       弹窗卡片被压到主界面下面、只露出灰色遮罩（「一轮比赛后整屏变灰」即此因） */
+    isolation: isolate;
+    --paper-tilt: -2.5deg;          /* 报纸纸面倾角（.newspaper::before 用；ui-tuner 也调它）——2026-12-25 用户定稿值 */
     box-sizing: border-box;
     padding: 0;
     border: none;
@@ -3676,11 +3862,28 @@ body.in-main:not(.ui-old) #game-container {
        旧界面换进来的原版 markup 用的也是那个 id。 */
     font-family: "Cormorant Garamond", "Noto Serif SC", Georgia, "Songti SC", serif;
     font-synthesis: none;          /* 中文子集只有 400，禁用伪粗体 */
+    /* 名片比例 / 字号倍率（示意图名片 625×362）。挂在 .desk 上，微调器写同名内联变量即可覆盖 */
+    --card-ar: 1.727;
+    --type-scale: 1;
 }
 
-.desk > * { position: absolute; text-align: left; }
+/* ---------- 四层结构 ----------
+     第一层 底板   —— 只放文件夹，**不裁剪**
+     第二层 纸件   —— 回形针② / 照片 / 名片 / 战报
+     第三层 交互   —— 不满值、方针面板 / 议程卡、周次 + 开始比赛、手机、门票、底栏
+     第四层 前景   —— 扣子 / 回形针②③（z4，压在所有层之上、点击穿透，见下方 .desk-layer-4）
+   层内的先后仍由各元素自己的 z-index + DOM 顺序决定。*/
+.desk > .desk-layer { position: absolute; inset: 0; }
+.desk-layer > * { position: absolute; text-align: left; }
 
-/* ---------- 装饰层 ---------- */
+.desk-layer-1 { z-index: 1; pointer-events: none; overflow-x: visible; overflow-y: clip; }   /* 文件夹底边略出画布，竖向裁掉 */
+.desk-layer-2 { z-index: 2; }
+.desk-layer-3 { z-index: 3; overflow: clip; }   /* 门票旋转后会伸出画布底边，裁掉以免撑出滚动条 */
+.desk-layer-4 { z-index: 4; pointer-events: none; }
+/* 第四层 z4：压在所有层之上（2026-12-25 用户要求「本周方针放在扣子下一个图层」——扣子压住方针卡 / 议程卡左沿）。
+   整层及子元素 pointer-events:none（继承），扣子盖到的地方点击直接穿透到下面的方针按钮。
+   （曾为 z2 让面板盖住扣子下环；回形针③与第五赛季「红鸟的不满」卡片有约 2px 角落重叠，肉眼不可见） */
+
 .desk-deco,
 .desk-deco-front {
     position: absolute;
@@ -3688,206 +3891,491 @@ body.in-main:not(.ui-old) #game-container {
     overflow: hidden;
     pointer-events: none;
 }
-.desk-deco       { z-index: 0; }
-.desk-deco-front { z-index: 4; }   /* 「回形針 3」压在报纸之上 */
 .desk-deco > *, .desk-deco-front > * { position: absolute; }
-/* 每张装饰图的宽度在各自规则里定（见下）——千万别在此补 width:100%（教训②） */
-.desk-deco img, .desk-deco-front img { display: block; height: auto; }
+/* 装饰图按各自规则定宽——千万别在此补 width:100%（教训②） */
+.deco-folder, .deco-clasp, .deco-clip { display: block; height: auto; }
+.deco-folder, .deco-clasp, .deco-clip, .deco-ticket, .deco-photo { pointer-events: none; }
 
-/* 文件夹底板（设计 -11.52 / 28.26 → top÷2.78） */
-.deco-folder { left: -11.52%; top: 10.17%; width: 118.89%; }
+/* 文件夹底板：在示意图基础上放大 12%（宽 928→1039），水平中心不变；
+   v5 顶边 y100，竖向拉伸 1.2 倍（1568→1882，横线纸拉开无妨），底边压在底栏下、出画布部分竖向已裁；
+   最终按用户微调定位（宽 111.93%，高按同一竖向拉伸比例 93.23%）；夹扣随文件夹同比例缩放平移，保持对齐夹管 */
+.desk .deco-folder { left: -3.89%; top: 2.68%; width: 111.93%; height: 93.23%; }
 
-/* 左侧夹扣（-9.18 / 75.07） */
-.deco-clasp  { left: -9.18%; top: 27.00%; width: 22.79%; }
+/* 左侧夹扣：跟随文件夹夹管——横向放大 12%，竖向同样 ×1.2（顶 y616、高 733），相对夹管位置不变 */
+.desk .deco-clasp  { left: -5.58%; top: 28.3%; width: 24.32%; height: 36.33%; }
 
-/* 相框 + 相片（-1.74 / 32.09）。相框中央是透明窗，照片垫在下层透出来 */
-.deco-photo  { left: -1.74%; top: 11.54%; width: 49.04%; }
+/* 相框 + 相片（相框素材本身带倾斜；中央透明窗垫照片） */
+.deco-photo  { left: 0.4%; top: 8.25%; width: 45.4%; }
+/* 相框素材自带 -15° 倾斜，中央透明窗是一个斜放的 300×321 方框（素材 426×474 内，
+   中心 207/211）。照片按同样角度旋转、四周多留 ~1.5% 出血压在相框白边下，正好装进窗里。 */
 .deco-photo-img {
     position: absolute;
-    left: 4.93%;      /* 透明窗在裁边后相框中的位置（脚本量出） */
-    top: 3.59%;
-    width: 87.56%;
-    height: 81.86%;
+    left: 12.15%;
+    top: 9.3%;
+    width: 73%;
+    height: 70.4%;
+    transform: rotate(-15deg);
+    transform-origin: center;
     object-fit: cover;
     filter: saturate(0.92) contrast(1.02);
 }
 .deco-photo-frame { position: relative; z-index: 1; width: 100%; }
-
-/* 两枚回形针：SVG 里绕原矩形左上角旋转。origin 换算成相对自身盒的百分比：
-   x = -17.27/5.65，y = -15.77/(5.65×116/34)（设计值/元素尺寸，均为画布宽的%） */
-.deco-clip { width: 5.65%; }
-.deco-clip-2 {
-    left: 2.09%;  top: 13.50%;
-    transform-origin: -305.7% -81.8%;
-    transform: rotate(-30deg);
-}
-.deco-clip-3 {
-    left: 97.50%; top: 30.26%;
-    transform-origin: -305.7% -81.8%;
-    transform: rotate(-130deg);
-}
-
-/* 门票：Figma 稿未含，沿用此前位置作右下角点缀（196 → 70.50） */
-.deco-ticket {
-    left: 52%;
-    top: 70.50%;
-    width: 48%;
-    transform: rotate(-70deg);
+/* 照片毛玻璃（2026-12-25 用户要求：只看得出模糊轮廓，认不出脸）——
+   不直接给 img 加 filter:blur（边缘会向内晕成透明 / 发白的圈）；改用一块与照片同位置、同 -15° 的
+   磨砂片盖在照片上、相框下（z-index 0 < 相框 1）：backdrop-filter 只模糊它身后的照片，
+   本身就裁在这块矩形里，边缘取样用镜像，不会起晕圈；再叠一层淡纸白，像隔着磨砂玻璃看 */
+.desk .deco-photo::after {
+    content: "";
+    position: absolute; z-index: 0;
+    left: 12.15%; top: 9.3%; width: 73%; height: 70.4%;   /* 与 .deco-photo-img 完全一致 */
+    transform: rotate(-15deg);
     transform-origin: center;
-    filter: drop-shadow(0 5px 10px rgba(0,0,0,0.28));
+    -webkit-backdrop-filter: blur(1.2cqw) saturate(0.8);   /* 2026-12-25 换成 20 张每赛季随机：近景人像（01/08/15）0.9cqw 还认得出脸，曾统一加到 1.5；同日用户要求减轻一点 → 1.2、白雾 0.28→0.22 */
+            backdrop-filter: blur(1.2cqw) saturate(0.8);
+    background: rgba(238, 236, 230, 0.22);
+    pointer-events: none;
 }
 
-/* ---------- ① 名片（组件保留，仅套用 SVG 的位置/宽度：100,151,279 → %）---------- */
-.desk > .director-card { left: 24.88%; top: 13.51%; width: 69.40%; z-index: 2; }
+/* 两枚回形针（示意图里都很小，约 85px 长），绕自身中心旋转 */
+.deco-clip { width: 2.9%; transform-origin: center; }
+.deco-clip-2 { left: 6.5%;  top: 8.58%; transform: rotate(-25deg); }   /* 夹在照片左上 */
+.deco-clip-3 { left: 83.5%; top: 7.91%; transform: rotate(28deg); }    /* 夹在名片右上 */
 
-/* 红鸟的不满（Figma 稿未含，置于名片正上方空白带） */
-.desk > .suspicion-card {
-    left: 24.88%; top: 10.25%; width: 69.40%;
+/* ---------- ① 名片：x175–800 · y135–497 ---------- */
+.desk .director-card { left: 20%; top: 10.26%; width: 71.43%; z-index: 2; }
+
+/* 名片内部按示意图收紧。⚠ 名片自身的 padding 用的是 .desk 的 cqw（容器单位对元素自身无效），
+   名片内部子元素的 cqw 参照名片内容盒宽（625 − 2×45 = 535 → 1cqw ≈ 示意图 5.35px）。
+   去掉意大利文小标；职务行 x287 起；分隔线 y133；四行数值中心 y168/210/252/292，
+   标签 x203、进度条 x295–543、数值 x575（均为名片内坐标）。 */
+.desk .director-card { padding: 5.14cqw; }
+.desk .director-card-subtitle { display: none; }
+.desk .director-card-details { grid-template-rows: auto auto auto; align-content: start; padding: 0; margin-right: 0; }
+.desk .director-card-header { padding-bottom: 0; gap: 0; align-items: center; }
+.desk .director-card-crest { width: 9.35cqw; height: 12.1cqw; margin-left: 2.4cqw; }
+.desk .director-card-heading { margin-left: 4.5cqw; transform: none; }
+.desk .director-card-role { font-size: 5.2cqw; letter-spacing: 0.1em; line-height: 1.2; }
+.desk .director-card-season { margin-top: 1.9cqw; gap: 1.2em; transform: none; font-size: 3.3cqw; letter-spacing: 0.3em; }
+.desk .director-card-divider { height: 4cqw; margin-top: 2.4cqw; padding: 0 9.7cqw 0 14.6cqw; }
+.desk .director-card-stats { grid-template-rows: repeat(4, 7.7cqw); gap: 0; margin-top: 0.6cqw; }
+.desk .director-stat { grid-template-columns: 17.2cqw 43cqw 1fr; gap: 0; }
+.desk .director-stat .stat-card-title { font-size: 3.75cqw; letter-spacing: 0.06em; }
+.desk .director-stat .stat-card-progress { margin: 0; }
+.desk .director-stat .progress-track { height: 3cqw; }
+.desk .director-stat .stat-card-value { transform: none; text-align: left; padding-left: 3.2cqw; font-size: 4.6cqw; }
+
+/* 红鸟的不满（仅第五赛季）：放在画布顶部空白带 */
+.desk .suspicion-card {
+    left: 20%; top: 3.92%; width: 71.43%;
     margin: 0; padding: 0.6% 2.5%;
+    box-sizing: border-box;
     z-index: 3;
     background: rgba(242, 235, 207, 0.94);
     border: 1.5px solid #1d1b19;
     border-radius: 2px;
 }
-.desk > .suspicion-card.hidden { display: none; }
-.desk .suspicion-label { font-size: clamp(0.6rem, 2.5vw, 0.78rem); font-weight: 400; }
-.desk .suspicion-dots  { gap: 6px; }
+.desk .suspicion-card.hidden { display: none; }
+.desk .suspicion-label { font-size: 2.6cqw; font-weight: 400; }
+.desk .suspicion-dots  { gap: 1.4cqw; }
 
-/* ---------- ② 报纸（整块贴素材：-0.5 / 83.06 / 106.04 宽，高按素材比例）---------- */
-.desk > .newspaper {
-    left: -0.50%; top: 29.88%; width: 106.04%;
-    height: 13.87%;                   /* ＝设计高 38.56（宽×280/770）÷2.78 */
-    display: flex; flex-direction: column; justify-content: center;
-    gap: clamp(1px, 0.5vw, 3px);
+/* ---------- ② 报纸：x40–815 · y510–750 ----------
+   内部各块绝对定位，top 的 % 参照报纸高（240），left/right 的 % 参照报纸宽（775）。 */
+.desk .newspaper {
+    left: 6.57%; top: 29.8%; width: 91.23%; height: 12.99%;
     box-sizing: border-box;
-    padding: 3.5% 12% 3.5% 8%;
+    padding: 0;
     z-index: 2;
     color: #2b2723;
+    background: none;   /* 纸面画在下面的 ::before 上 */
+}
+.desk .newspaper > * { position: absolute; }
+
+/* 报纸「纸面」：只让底图倾斜，正文保持水平。角度改 --paper-tilt（微调器也调它） */
+.desk .newspaper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: url("assets/ui/newspaper.png") center / 100% 100% no-repeat;
+    transform: rotate(var(--paper-tilt, -2.5deg));
+    transform-origin: center;
 }
 
-.np-masthead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.np-title    { font-size: clamp(0.74rem, 3.3vw, 0.96rem); letter-spacing: 0.06em; color: #1d1b19; }
-.np-edition  { font-size: clamp(0.5rem, 2.2vw, 0.64rem); color: #6d6357; white-space: nowrap; }
-.np-rule     { height: 1px; background: #46403a; opacity: 0.7; }
+.np-masthead {
+    left: 6%; right: 4.5%; bottom: 76.2%;   /* 底边贴住上横线（横线 top 25%） */
+    display: flex; align-items: baseline; justify-content: space-between; gap: 2cqw;
+}
+.np-title    { font-size: 2.35cqw; line-height: 1; letter-spacing: 0.12em; color: #1d1b19; }
+.np-edition  { font-size: 2.6cqw; line-height: 1; font-variant-numeric: lining-nums; letter-spacing: 0.04em; color: #6d6357; white-space: nowrap; }
+.np-rule     { height: 2px; background: #2f2a26; opacity: 0.85; }
+.desk .newspaper .np-rule:nth-of-type(2) { left: 6%; right: 4.5%; top: 25%; }
+.desk .newspaper .np-rule:nth-of-type(4) { left: 17%; width: 66%; top: 67%; }   /* 2026-12-24 中间一块整体上移约 3%，底行不再贴着撕边 */
 
 .newspaper .last-score-panel {
-    flex: 1 1 auto;
+    left: 0; right: 0; top: 21.35%; height: 39.5%;   /* 比分块（队徽 + 队名 + 主客场）上下到两条横线的距离相等（2026-12-24 实测对齐） */
     display: flex; align-items: center; justify-content: center;
-    min-height: 0; width: 100%; margin: 0; padding: 0;
+    margin: 0; padding: 0;
     background: none; border: none; border-radius: 0; box-shadow: none;
 }
-.newspaper .panel-label { font-size: clamp(0.62rem, 2.7vw, 0.8rem); font-weight: 400; color: #9a9086; }
-.newspaper .last-score-value { gap: 2%; }
-.score-team-wrap { display: flex; flex-direction: column; align-items: center; gap: 1px; }
-.newspaper .score-team  { font-size: clamp(0.72rem, 3.2vw, 0.95rem); font-weight: 400; color: #1d1b19; }
-.score-venue            { font-size: clamp(0.44rem, 1.9vw, 0.56rem); letter-spacing: 0.08em; color: #8d8377; }
-.newspaper .score-num   { font-size: clamp(0.98rem, 4.4vw, 1.35rem); color: #1d1b19; }
-.newspaper .score-colon { padding: 0 3px; color: #8d8377; }
-.newspaper .score-crest { width: clamp(13px, 4.6vw, 20px); height: clamp(13px, 4.6vw, 20px); }
+.newspaper .panel-label { font-size: 2.8cqw; font-weight: 400; color: #9a9086; }
+/* 主队名中心在报纸宽 24.5%、客队名中心在 79.4%（示意图）。
+   赛果整体放大约 15%（队徽 6.2→7.2、比分 5.2→6、队名 3.3→3.8cqw）：左右留白 12%→9% 腾出宽度，
+   否则「队名 22 + 队徽 + 比分」超出 1fr 列宽，冒号会被挤偏。最长队名 5 字（桑普多利亚）≈ 20.5cqw，仍在 22cqw 内。 */
+.newspaper .last-score-value {
+    width: 100%;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    padding: 0 9% 0 9%;
+    box-sizing: border-box;
+}
+.newspaper .score-side { display: flex; align-items: center; gap: 1.3cqw; }
+.newspaper .score-side-away { justify-content: flex-end; }
+.newspaper .score-side-home .score-num { margin-left: auto; }
+.newspaper .score-side-away .score-num { margin-right: auto; }
+.score-team-wrap { width: 22cqw; display: flex; flex-direction: column; align-items: center; gap: 0.6cqw; }
+/* 主队恒为英文「AC Milan」、客队为中文：拉丁字母的视觉中心比汉字高，下移 0.4cqw 让两队队名同一水平线 */
+.newspaper #last-score-home { transform: translateY(0.4cqw); }
+.newspaper .score-team  { font-size: 3.8cqw; font-weight: 400; letter-spacing: 0.08em; color: #1d1b19; white-space: nowrap; }
+.score-venue            { font-size: 2cqw; letter-spacing: 0.12em; color: #8d8377; }
+.newspaper .score-num   { font-size: 6cqw; color: #1d1b19; }
+.newspaper .score-colon { padding: 0 1.1cqw; color: #8d8377; }
+.newspaper .score-crest { width: 7.2cqw; height: 7.2cqw; object-fit: contain; }
 
 .newspaper .summary-grid {
-    flex: none;
+    left: 0; right: 0; top: 70.5%;   /* 在下横线（top 67%）下方略留空隙 */
     display: flex; align-items: baseline; justify-content: center;
-    gap: clamp(10px, 4.5vw, 24px);
-    width: 100%;
+    line-height: 1;
+    gap: 4cqw;
+    padding-left: 1%;
 }
 .newspaper .variable {
-    display: flex; align-items: baseline; gap: 3px;
+    display: flex; align-items: baseline; gap: 0.9cqw;
     padding: 0; background: none; border: none; border-radius: 0; overflow: visible;
-    font-size: clamp(0.52rem, 2.3vw, 0.68rem); letter-spacing: 0.05em; color: #6d6357;
+    font-size: 2.2cqw; letter-spacing: 0.1em; color: #6d6357;
 }
 .newspaper .variable span {
-    font-weight: 400; color: #1d1b19;
-    font-size: clamp(0.74rem, 3.2vw, 0.94rem);
+    font-weight: 400; color: #B0302A;
+    font-size: 2.9cqw; letter-spacing: 0.02em;
 }
 
-/* ---------- ③ 八个决策事件（对角阶梯，比例沿用主要示意图；Figma 未定稿的续排区）---------- */
-.desk > .events-list {
-    left: 8.7%; top: 46.04%; width: 82.8%; height: 15.83%;
-    display: block; gap: 0; margin: 0; z-index: 2;
+/* ---------- ③ 本周方针 + 警戒议程卡（src/policy-system.js 渲染）----------
+   报纸下沿（≈42.8%）到「开始比赛」条（65.95%）之间。样式「剪报」（2026-12-15 从四套备选里选定，
+   与上方报纸同一套语言）：方针卡 = 象牙白纸 + 外投影（.policy-frame，2026-12-25 起不再撕边、晚些时候红黑双框也去掉；议程卡仍撕边）+ 报头单线；三组方针各一行，三档不加框、竖细线分隔，
+   选中的档名用红笔圈出（「常规」用铅笔黑圈）；改过的组锁定时，未选的两档淡出。
+   有议程卡时整块换成卡片（.agenda-card，红色印章标签 + 横线分隔的选项），选完才回到方针面板。 */
+.desk .policy-area {
+    left: 10.2%; top: 43.9%; width: 84.8%; height: 19.4%;   /* 2026-12-25 用户用微调器定稿的坐标，勿改 */
+    z-index: 2;
+    font-variant-numeric: lining-nums;   /* Cormorant 默认是旧式数字（3 会掉到基线下），面板里统一用等高数字 */
 }
-.desk .event-btn {
-    position: absolute;
-    display: flex; align-items: center; justify-content: center;
-    padding: 0 2%;
-    border: none; border-radius: 2px;
-    box-shadow: 0 2px 0 rgba(0,0,0,0.3);
-    color: #F2EBCF;
-    font-size: clamp(0.6rem, 2.7vw, 0.82rem);
-    font-weight: 400; line-height: 1.18; letter-spacing: 0.03em; text-align: center;
-    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+.desk .policy-panel,
+.desk .agenda-card {
+    position: absolute; inset: 0;
+    box-sizing: border-box;
+    isolation: isolate;                  /* 纸面 / 投影伪元素的负 z-index 留在卡片内部 */
+    color: #1d1b19;
 }
-.desk .event-btn:nth-child(1) { left:  0.1%; top:  0%;    width: 38.4%; height: 19.4%; }
-.desk .event-btn:nth-child(2) { left: 41.7%; top:  0%;    width: 58.2%; height: 19.4%; }
-.desk .event-btn:nth-child(3) { left:  0.1%; top: 26.9%;  width: 46.4%; height: 18.3%; }
-.desk .event-btn:nth-child(4) { left: 51.1%; top: 26.9%;  width: 49.0%; height: 18.3%; }
-.desk .event-btn:nth-child(5) { left:  0%;   top: 54.3%;  width: 54.7%; height: 18.3%; }
-.desk .event-btn:nth-child(6) { left: 59.2%; top: 54.3%;  width: 40.8%; height: 18.3%; }
-.desk .event-btn:nth-child(7) { left:  0%;   top: 76.6%;  width: 64.0%; height: 20.6%; }
-.desk .event-btn:nth-child(8) { left: 67.4%; top: 76.6%;  width: 32.6%; height: 20.6%; }
+.desk .policy-panel.hidden,
+.desk .agenda-card.hidden { display: none; }
 
-.desk .event-btn:nth-child(4n + 1),
-.desk .event-btn:nth-child(4n)     { background-color: #C0201B; }
-.desk .event-btn:nth-child(4n + 2),
-.desk .event-btn:nth-child(4n + 3) { background-color: #35322F; }
+/* 纸面：象牙白卡纸（#FAF7F0 + SVG 噪点纸纹；2026-12-23 用户从四种候选里选定 A）——
+   原先用 newspaper.png，和上方报纸赛果太像。撕边用 clip-path 自己画；
+   投影另起一层（::after），否则会被 clip-path 一起裁掉。 */
+.desk .policy-panel::before,
+.desk .agenda-card::before,
+.desk .policy-panel::after,
+.desk .agenda-card::after {
+    content: ""; position: absolute; inset: -0.9cqw -1.3cqw;
+    transform: rotate(1.1deg);
+    pointer-events: none;
+}
+.desk .policy-panel::before,
+.desk .agenda-card::before {
+    z-index: -1;
+    background: #FAF7F0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.36 0 0 0 0 0.3 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 200px 200px repeat;
+    clip-path: polygon(
+        0% 1.6%, 6% 0.4%, 11% 1.8%, 17% 0.6%, 24% 1.4%, 31% 0.2%, 38% 1.6%, 46% 0.8%, 53% 2%, 61% 0.5%,
+        68% 1.5%, 76% 0.3%, 83% 1.7%, 90% 0.6%, 96% 1.4%, 100% 0.5%,
+        99.6% 30%, 100% 62%,
+        100% 99.4%, 93% 98%, 86% 99.6%, 79% 98.3%, 71% 99.5%, 63% 97.9%, 56% 99.3%, 48% 98.2%,
+        41% 99.7%, 33% 98.4%, 26% 99.5%, 18% 98%, 11% 99.4%, 5% 98.5%, 0% 99.6%,
+        0.4% 70%, 0% 35%);
+}
+.desk .policy-panel::after,
+.desk .agenda-card::after {
+    z-index: -2;
+    inset: -0.4cqw -1.1cqw;
+    box-shadow: 0 0.7cqw 1.3cqw rgba(0,0,0,0.2);
+}
 
-.desk .event-btn:hover:not(:disabled)  { filter: brightness(1.14); transform: translateY(-1px); }
-.desk .event-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,0.3); }
-/* 用过的事件 JS 会内联写 background-color:#ccc 覆盖上面的底色，这里只保证文字可读 */
-.desk .event-btn:disabled { color: #7d7973; box-shadow: none; transform: none; }
+.desk .policy-panel {
+    display: flex; flex-direction: column;
+    padding: 2.4cqw 4cqw 1.9cqw;
+}
+.desk .policy-head {
+    position: relative;
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding-bottom: 1.5cqw; margin-bottom: 0.4cqw;
+    line-height: 1;
+}
+.desk .policy-head::after {              /* 报头单线（用户要求不再用上粗下细双线） */
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+    border-top: 1px solid #2f2a26;
+}
 
-/* ---------- ④ 决策点 + 开始比赛 ---------- */
-.desk > .match-bar {
-    left: 8.7%; top: 63.67%; width: 82.8%; height: 4.32%;
-    display: flex; align-items: center; justify-content: space-between; gap: 3%;
+/* ⚠ 2026-12-25 晚：用户要求去掉红黑两圈框 → 下面 box-shadow 只剩外投影；.policy-frame 仍负责铺纸面（位置 / 旋转 / 噪点不变）。以下为当时的说明，留作记录。
+   红黑边框 = 卡片本身（2026-12-25 第三版，用户确认对齐；中间试过的「红色报头条」版用户否了，已改回）。
+   方针卡不再用撕边纸（::before / ::after 在下面关掉），.policy-frame 一个元素画完整张卡：
+   位置 = 原纸面范围（inset -0.9cqw -1.3cqw，同转 1.1°）；
+   整块铺象牙白纸色 + 噪点（纸面一直铺到卡片外沿，框内侧不可能露出底下的东西），
+   两道框都是 inset 阴影、从同一个外沿往里量：黑 spread 1.2cqw 在下，红 spread 0.6cqw 叠在黑的外半圈上——
+   红黑之间是「红压在黑上」，没有并排的两条边，旋转后的抗锯齿只会混成红黑 / 黑纸，不会出现缝。
+   ⚠ 不用 border / outline / content-box 背景：Chrome 会把 border 宽度取整（0.6cqw≈2.41px 压成 2px，红比黑细），
+   outline 加 transform 会和 border 错开亚像素，content-box 背景的矩形会被吸附到整像素（实测右边黑框比左边细 1px）；
+   阴影 spread 共用同一个矩形、不取整，四边红黑等宽（dpr3 实测四边都是红 7 / 黑 7 物理像素左右） */
+.desk .policy-frame {
+    position: absolute; inset: -0.9cqw -1.3cqw; z-index: -1;
+    box-sizing: border-box;
+    transform: rotate(1.1deg);
+    background: #FAF7F0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.36 0 0 0 0 0.3 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 200px 200px repeat;
+    box-shadow: 0 0.7cqw 1.3cqw rgba(0,0,0,0.2);   /* 2026-12-25 用户要求去掉红黑两圈框：只留纸面 + 外投影（夹子、扣环照旧） */
+    pointer-events: none;
+}
+.desk .policy-panel::before,
+.desk .policy-panel::after { content: none; }   /* 议程卡仍用撕边纸，不受影响 */
+
+/* 木夹子：用户手绘的 assets/ui/clip.png（2026-12-24），横着夹在卡片右沿——
+   放在第一、二行之间的空隙里，左端夹口伸进卡片约 9cqw、右端收在画布右沿以内，整只都看得见 */
+.desk .policy-clip {
+    position: absolute; z-index: 3;
+    right: -4.4cqw; top: calc(41% - 2cqw);   /* 2026-12-25 面板右移到 left 10.2% 后由 -7cqw 收回，右端仍在画布内 */
+    width: 16cqw; height: auto;
+    transform: rotate(2deg);
+    filter: drop-shadow(0.2cqw 0.6cqw 0.45cqw rgba(0,0,0,0.3));
+    pointer-events: none;
+}
+.desk .policy-head-title { font-size: 3.7cqw; letter-spacing: 0.24em; }
+.desk .policy-head-hint  { font-size: 2cqw; letter-spacing: 0.08em; color: #8d8377; }
+
+.desk .policy-rows { flex: 1 1 auto; display: flex; flex-direction: column; }
+.desk .policy-row {
+    flex: 1 1 0;
+    display: grid; grid-template-columns: 17.5cqw 1fr; align-items: center;
+    border-bottom: 1px solid rgba(47,42,38,0.2);
+}
+.desk .policy-row:last-child { border-bottom: none; }
+.desk .policy-row-name {
+    display: flex; flex-direction: column; gap: 0.7cqw;
+    font-size: 2.85cqw; letter-spacing: 0.1em; line-height: 1; white-space: nowrap;
+}
+.desk .policy-lock { font-size: 1.85cqw; letter-spacing: 0.04em; color: #8d8377; }
+
+.desk .policy-opts { display: grid; grid-template-columns: repeat(3, 1fr); }
+.desk .policy-opt {
+    position: relative;
+    height: 7.6cqw;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7cqw;
+    padding: 0 0.6cqw;
+    background: transparent;
+    border: none; border-radius: 0;
+    color: #8d8377;
+    font-family: inherit; line-height: 1; white-space: nowrap;
+    font-variant-numeric: lining-nums;   /* 按钮的 UA font 简写会重置它，须在按钮上再写一次 */
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+}
+.desk .policy-opt + .policy-opt { border-left: 1px solid rgba(47,42,38,0.16); }
+.desk .policy-opt-name { font-size: 2.85cqw; letter-spacing: 0.14em; }
+.desk .policy-opt-eff  { font-size: 1.8cqw; letter-spacing: 0.01em; }
+.desk .policy-opt-eff span + span { margin-left: 0.6cqw; }
+.desk .policy-opt:hover:not(:disabled):not([aria-disabled="true"]) { background: rgba(194,48,42,0.06); color: #3b3530; }
+.desk .policy-opt.is-sel { color: #1d1b19; }
+.desk .policy-opt[aria-disabled="true"] { cursor: default; }
+.desk .policy-opt:disabled { opacity: 0.38; }
+
+/* 红笔圈住选中的档名：不规则椭圆 + 错开的第二笔；「常规」用铅笔黑 */
+.desk .policy-opt.is-sel .policy-opt-name { position: relative; }
+.desk .policy-opt.is-sel .policy-opt-name::after {
+    content: ""; position: absolute; inset: -1cqw -2.2cqw -0.9cqw;
+    border: 0.4cqw solid rgba(194,48,42,0.88);
+    border-radius: 52% 46% 50% 48% / 56% 50% 46% 52%;
+    box-shadow: 0.35cqw -0.25cqw 0 -0.12cqw rgba(194,48,42,0.42);
+    transform: rotate(-4deg);
+    pointer-events: none;
+}
+.desk .policy-opt.is-sel.is-mid .policy-opt-name::after {
+    border-color: rgba(47,42,38,0.72);
+    box-shadow: 0.35cqw -0.25cqw 0 -0.12cqw rgba(47,42,38,0.32);
+}
+
+/* 效果数字：正绿负红（面板、合计行、议程卡通用） */
+.desk .pe-pos  { color: #2f6e2e; }
+.desk .pe-neg  { color: #B0302A; }
+.desk .pe-none { color: #a39a8f; }
+
+.desk .policy-total {
+    display: flex; align-items: baseline; gap: 1.2cqw;
+    margin-top: 1.4cqw; padding-top: 1.1cqw;
+    padding-left: 5.6cqw;                /* 2026-12-25 扣子（z4）压在卡片左下角，下环盖到这一行开头 → 文字让开下环 */
+    border-top: 1px solid rgba(47,42,38,0.45);
+    font-size: 2.2cqw; line-height: 1; white-space: nowrap;
+}
+.desk .policy-total-label { color: #6d6357; letter-spacing: 0.1em; margin-right: 0.4cqw; }
+
+/* 议程卡：同一张剪报纸，左上角盖红色「警戒」印章，选项是横线分隔的条目 */
+.desk .agenda-card {
+    display: flex; flex-direction: column;
+    padding: 2.3cqw 4.2cqw 1.9cqw;
+}
+.desk .agenda-tag {
+    align-self: flex-start;
+    padding: 0.4cqw 1.1cqw;
+    border: 1.5px solid #C2302A;
+    transform: rotate(-2deg);
+    font-size: 2.1cqw; letter-spacing: 0.14em; color: #C2302A; line-height: 1;
+}
+.desk .agenda-title { margin-top: 1.1cqw; font-size: 3.9cqw; letter-spacing: 0.12em; line-height: 1.1; }
+.desk .agenda-desc  { margin: 0.9cqw 0 0; font-size: 2.45cqw; line-height: 1.5; color: #3b3530; }
+.desk .agenda-options { margin-top: auto; padding-top: 1.1cqw; display: flex; flex-direction: column; }
+.desk .agenda-opt {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 2cqw;
+    padding: 1.05cqw 0.8cqw;
+    background: transparent;
+    border: none; border-top: 1px solid rgba(47,42,38,0.32); border-radius: 0;
+    color: #1d1b19;
+    font-family: inherit; text-align: left;
+    font-variant-numeric: lining-nums;
+    cursor: pointer;
+    transition: background 0.12s ease;
+}
+.desk .agenda-opt:last-child { border-bottom: 1px solid rgba(47,42,38,0.32); }
+/* 2026-12-25 扣子（z4）压在卡片左下角：选项左缩 2.6cqw + 折行悬挂缩进到「▸」之后，第二个选项的折行不被扣子下环挡住 */
+.desk .agenda-opt-text { padding-left: 5.2cqw; text-indent: -2.6cqw; font-size: 2.5cqw; line-height: 1.35; letter-spacing: 0.04em; }
+.desk .agenda-opt-text::before { content: "▸"; display: inline-block; width: 2.6cqw; text-indent: 0; color: #C2302A; }
+.desk .agenda-opt-eff  { flex: 0 0 auto; font-size: 1.95cqw; line-height: 1.35; white-space: nowrap; }
+.desk .agenda-opt-eff span + span { margin-left: 0.7cqw; }
+.desk .agenda-opt:hover:not(:disabled) { background: rgba(194,48,42,0.07); }
+.desk .agenda-opt:disabled { opacity: 0.42; cursor: default; }
+
+
+/* ---------- ④ 周次 + 开始比赛：周次标签在左，按钮在其右侧 ---------- */
+.desk .match-bar {
+    left: 16%; top: 65.95%; width: 40.6%; height: 2.72%;
+    display: flex; align-items: center; justify-content: space-between; gap: 2cqw;
     margin: 0; padding: 0; border: none; z-index: 3;
 }
-.desk .decision-points {
-    display: flex; align-items: baseline; gap: 3px;
-    font-size: clamp(0.7rem, 3.1vw, 0.92rem);
-    letter-spacing: 0.05em; color: #35322F; white-space: nowrap;
+.desk .week-label {
+    display: flex; align-items: baseline; gap: 0.8cqw;
+    font-size: 3.6cqw; line-height: 1;
+    letter-spacing: 0.06em; color: #1d1b19; white-space: nowrap;
+    font-variant-numeric: lining-nums;
 }
-.desk #decision-points { font-size: 1.2em; font-weight: 400; color: #C0201B; }
+.desk .week-label b    { font-size: 1.4em; font-weight: 400; color: #C2302A; }
+.desk .week-label .week-of { margin-left: -0.4cqw; font-size: 2.3cqw; color: #6d6357; letter-spacing: 0.02em; }
 
 .desk #start-match {
-    flex: 0 0 auto; width: 52%; height: 78%;
+    flex: 0 0 auto; width: 20cqw; height: 100%;
     padding: 0;
-    background-color: #C0201B;
-    border: none; border-radius: 2px;
-    box-shadow: 0 2px 0 rgba(0,0,0,0.3);
+    background-color: #C2302A;
+    border: none; border-radius: 1px;
+    box-shadow: 0 0.4cqw 0 rgba(0,0,0,0.25);
     color: #F2EBCF;
-    font-size: clamp(0.76rem, 3.4vw, 1rem);
-    letter-spacing: 0.12em;
+    font-size: 2.5cqw;
+    letter-spacing: 0.16em;
     transition: filter 0.12s ease, transform 0.12s ease;
 }
-.desk #start-match:hover:not(:disabled)  { background-color: #C0201B; filter: brightness(1.14); transform: translateY(-1px); }
+.desk #start-match:hover:not(:disabled)  { background-color: #C2302A; filter: brightness(1.14); transform: translateY(-1px); }
 .desk #start-match:active:not(:disabled) { transform: translateY(1px); }
 .desk #start-match:disabled { background-color: #b0aaa1; color: #efece5; box-shadow: none; }
 
-/* ---------- ⑤ 手机（四个信息类入口）----------
+/* ---------- ④-2 魔力电话（2026-12-25）：「开始比赛」右侧，同高同宽的一张纸签 ----------
+   原先这里是周薪读数（已移到报纸「积分 / 排名 / 预算」那一行）。位置：.match-bar 右缘 56.6% 之后，
+   上下与 match-bar 同一行（65.95% · 高 2.72%），不碰方针卡（下沿 63.3%）、手机（71.3%）、门票。
+   外观：象牙白纸 + 紫墨字 + 紫细线框（魔力电话 / 魔力卡专属紫色，旧界面按钮也是紫勾线），摆正。
+   未解锁：updateMagicPhoneBtn 加 .hidden + disabled → 不显示（用户要求未获得前不露出），解锁后才出现。
+   ⚠ 全局有 #magic-phone-btn{…} / #magic-phone-btn.hidden{display:none}（ID 优先级），这里一律带 .desk 前缀压过 */
+.desk #magic-phone-btn {
+    left: 59.5%; top: 65.95%; width: 20cqw; height: 2.72%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0; padding: 0;
+    box-sizing: border-box;
+    background: #FAF7F0;
+    border: 1px solid #6a3d9e; border-radius: 1px;
+    box-shadow: 0 0.4cqw 0 rgba(0, 0, 0, 0.18);
+    color: #6a3d9e;
+    font-family: var(--p-font);
+    font-size: 2.5cqw; line-height: 1;
+    letter-spacing: 0.16em;
+    white-space: nowrap;
+    cursor: pointer;
+    z-index: 3;
+    transition: background 0.12s ease, transform 0.12s ease;
+}
+.desk #magic-phone-btn:hover:not(:disabled)  { background: #F3EEF8; color: #4e2c75; border-color: #4e2c75; transform: translateY(-1px); }
+.desk #magic-phone-btn:active:not(:disabled) { transform: translateY(1px); }
+.desk #magic-phone-btn.hidden { display: none; }   /* 2026-12-25 用户：未获得前不显示（不做置灰占位） */
+
+/* ---------- 周薪读数（新界面·球员工资）：报纸「积分 / 排名 / 预算」那一行的末尾 ----------
+   2026-12-25 从「开始比赛」右侧移来（#wage-label 现在是 .summary-grid 的第四项，不带 .variable 类，
+   以免 game-core.js 的 el.closest('.variable') 误判）；字号 / 颜色与 .newspaper .variable 一致。为 0 时 .hidden。
+   行宽：四项 + 欠薪小框总宽约 74cqw，报纸宽 91.23%，整行都按 cqw 缩放 → 360×640 等小屏比例不变、不换行 */
+.desk .newspaper .wage-label {
+    position: static;
+    display: flex; align-items: baseline; gap: 0.9cqw;
+    font-size: 2.2cqw; letter-spacing: 0.1em; color: #6d6357;
+    white-space: nowrap;
+    font-variant-numeric: lining-nums;
+}
+.desk .newspaper .wage-label.hidden { display: none; }
+.desk .newspaper .wage-label b { font-size: 2.9cqw; font-weight: 400; letter-spacing: 0.02em; color: #B0302A; }
+.desk .newspaper .wage-label-arrears {      /* 欠薪：红框小标签，摆正（只有事件卡倾斜、不做印章） */
+    align-self: center;
+    margin-left: 0.4cqw; padding: 0.25cqw 0.6cqw 0.15cqw;
+    border: 1px solid #C2302A; color: #C2302A;
+    font-size: 2cqw; letter-spacing: 0.06em; line-height: 1;
+}
+/* 有周薪时一行四项：项间距 4cqw → 3cqw，整行收窄一点，别比上面那条横线宽太多 */
+.desk .newspaper .summary-grid:has(.wage-label:not(.hidden)) { gap: 3cqw; }
+
+/* ---------- ⑤ 手机：x45–535，顶 y≈920（2026-12-24 再上移 1.87%≈16px），顺时针微倾 2.5°，下半截压在底栏后面 ----------
+   上移是为了让第二行日历（赛程）图标完整露在底栏之上（原 73.17% 时被盖住下约 30%）；
    图标画在 assets/ui/phone.png 里，透明按钮盖在图标上；
    下列百分比由脚本量出，**换手机图必须重新测量**。 */
-.desk > .phone {
-    left: 4%; top: 69.06%; width: 42%;
+.desk .phone {
+    left: 5.14%; top: 71.3%; width: 56%;
     margin: 0; z-index: 3;
-    filter: drop-shadow(0 5px 11px rgba(0,0,0,0.26));
+    transform: rotate(2.5deg);
+    transform-origin: center;
+    filter: drop-shadow(0 0.8cqw 1.6cqw rgba(0,0,0,0.26));
 }
 .phone-img { display: block; width: 100%; height: auto; }
+/* 第二行补丁图 assets/ui/phone-player.png（190×94，取自 phone.png 的 x136–326 · y214–308 区域）：
+   抹掉原图日历右侧的暗红长条（用同一屏幕的纸纹补齐），并在第二格画「球员」图标（日历格原样右移 91px——⚠ 不能镜像，镜像会把手绘格子的微倾方向翻反、和其他格不平行；内部实心填红 #7F2518 + 米白 #F2EDE0 小人）。
+   百分比 = 像素 ÷ 370 / 386；跟着 .phone 一起旋转。换手机图须重做这张补丁。 */
+.desk .phone-patch {
+    position: absolute;
+    left: 36.757%; top: 55.44%; width: 51.351%; height: auto;
+    pointer-events: none;
+}
 
+/* 热区 = 图标红色圆角方块本体：phone.png（370×386）里图标 75×78px、圆角≈8px，
+   第一行 x57/148/242 · y123.5，第二行 y223.5（2026-12-24 逐像素重测） */
 .phone-hot {
     position: absolute;
-    width: 20.5%; height: 20.2%;
-    padding: 0; background: none; border: none; border-radius: 14%;
+    width: 20.27%; height: 20.2%;
+    padding: 0; background: none; border: none; border-radius: 10.5%;
     cursor: pointer; -webkit-tap-highlight-color: transparent;
     transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-.phone-hot:hover  { transform: scale(1.07); box-shadow: 0 0 0 2px rgba(242,235,207,0.8); }
+/* 旧界面规则 #show-team-news-btn{position:relative}（ID 优先级）会压掉上面的 absolute，
+   导致私信热区掉进文档流、手机盒子被撑高、其余热区整体下错位——新界面里拉回 absolute */
+.desk .phone #show-team-news-btn { position: absolute; }
+.phone-hot:hover  { box-shadow: 0 0 0 2px rgba(242,235,207,0.8); }   /* 不放大：描边紧贴图标外沿 */
 .phone-hot:active { transform: scale(0.95); }
-.phone-hot-dm    { left: 15.1%; top: 31.9%; }
-.phone-hot-task  { left: 39.7%; top: 31.9%; }
-.phone-hot-rank  { left: 65.1%; top: 31.9%; }
-.phone-hot-sched { left: 15.1%; top: 57.8%; }
+.phone-hot-dm    { left: 15.41%; top: 32%; }     /* 气泡 → 私信 */
+.phone-hot-mail  { left: 40%;    top: 32%; }     /* 信封 → 邮件 */
+.phone-hot-rank  { left: 65.41%; top: 32%; }     /* 星星「1」→ 排名 */
+.phone-hot-sched { left: 15.41%; top: 57.9%; }   /* 日历 → 赛程 */
+.phone-hot-player { left: 40%;   top: 57.9%; }   /* 小人 → 终端「球员」档案（图标在 phone-player.png 补丁里） */
 .phone-hot .tn-dot { top: -3px; right: -3px; }
 
 .hot-label {
@@ -3895,37 +4383,57 @@ body.in-main:not(.ui-old) #game-container {
     overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
 }
 
-/* ---------- ⑥ 底部系统功能条 ---------- */
-.desk > .bottom-bar {
-    left: 2%; top: 89.21%; width: 96%; height: 7.91%;
-    display: flex; align-items: center; gap: 2.4%;
-    margin: 0; padding: 0 2.6%;
+/* ---------- 门票：竖着放（旋转 80°），票根朝上并盖一块红色色块 ----------
+   未旋转时元素盒 x327–1160 · y1153–1483（上移后），绕中心旋转后票根落在 y≈880–1000 */
+.deco-ticket {
+    left: 37.4%; top: 83.58%; width: 95.2%;
+    z-index: 4;
+    transform: rotate(80deg);
+    transform-origin: center;
+    filter: drop-shadow(0 0.6cqw 1.2cqw rgba(0,0,0,0.25));
+}
+.deco-ticket img { display: block; width: 100%; height: auto; }
+.ticket-band {
+    position: absolute;
+    left: 0; top: 0; width: 12.2%; height: 100%;
+    background: #C8291F;
+}
+
+/* ---------- ⑥ 底部系统功能条：x15–865 · y1320 到底（上移后） ---------- */
+.desk .bottom-bar {
+    left: 0; top: 92.36%; width: 100%; height: 7.64%;   /* 黑条与画布（红框）等宽 */
+    display: flex; align-items: center; gap: 4cqw;
+    margin: 0; padding: 0 7.21% 0 8.57%;               /* 四个按钮位置不变（padding % 参照画布宽） */
     box-sizing: border-box;
-    z-index: 3;
-    background: #35322F;
-    border-radius: 2px;
+    z-index: 5;
+    background: #383635;
 }
 .bottom-bar button {
-    flex: 1 1 0; min-width: 0; height: 47%;
+    flex: 1 1 0; min-width: 0; height: 64%;
+    margin-top: 3%;
     padding: 0;
-    background: #F2EBCF;
-    border: none; border-radius: 1px;
+    background: #F0EBE3;
+    border: none; border-radius: 0;
     cursor: pointer;
     color: #1d1b19;
-    font-size: clamp(0.52rem, 2.3vw, 0.7rem);
-    letter-spacing: 0.04em;
+    font-family: inherit;
+    font-size: 2.3cqw;
+    letter-spacing: 0.08em;
     white-space: nowrap;
     text-align: center;
     transition: background 0.12s ease, transform 0.12s ease;
 }
+/* 新界面字号（2026-12-25 用户：底栏字看不清）：2.3cqw → 3.5cqw（≈1.5 倍，402 宽时 9.2px → 14.1px），
+   字距 0.08em → 0.06em；四个字约 60px，按钮宽约 73px，两侧各留约 6px */
+.desk .bottom-bar button { font-size: 3.5cqw; letter-spacing: 0.06em; }
 .bottom-bar button:hover  { background: #FFFAEC; transform: translateY(-1px); }
 .bottom-bar button:active { transform: translateY(1px); }
 .bottom-bar button.hidden { display: none; }
 
-/* ---------- 事件展开区：定位画布，故做成盖在按钮区上的浮层 ---------- */
-.desk > #event-options {
-    left: 6%; top: 45.32%; width: 88%;
-    max-height: 34.53%; overflow-y: auto;
+/* ---------- 事件展开区：盖在按钮区上的浮层 ---------- */
+.desk #event-options {
+    left: 6%; top: 52.62%; width: 88%;
+    max-height: 39.5%; overflow-y: auto;
     margin: 0; padding: 3% 4%;
     box-sizing: border-box;
     z-index: 6;
@@ -3935,8 +4443,8 @@ body.in-main:not(.ui-old) #game-container {
     box-shadow: 0 6px 16px rgba(0,0,0,0.28);
     text-align: center;
 }
-.desk > #event-options.hidden { display: none; }
-.desk #event-description { margin-bottom: 3%; font-weight: 400; color: #2b2723; font-size: clamp(0.68rem, 3vw, 0.88rem); }
+.desk #event-options.hidden { display: none; }
+.desk #event-description { margin-bottom: 3%; font-weight: 400; color: #2b2723; font-size: 3cqw; }
 
 /* ==========================================================================
    界面版本切换（难度选择页的「新界面 / 旧界面」）
@@ -3992,3 +4500,2163 @@ body.in-main:not(.ui-old) #game-container {
 }
 
 .ui-switch-btn.is-active { color: #F2ECE0; }
+
+/* ==========================================================================
+   ⑥ 新界面弹窗 · 统一风格「总监桌面 · 纸件」（2026-12-22 起）
+   ---------------------------------------------------------------------------
+   原则：每个弹窗都是一张递到总监桌上的纸；背后桌面压暗但看得见。只用一种强调色（米兰红），
+   只在一处用力 —— 红印章 + 红笔圈。共用部件：
+     ① 纸片  ② 报头双线（上粗下细）  ③ 红印章（卡片类型，写在标题 ::before）
+     ④ 选项条（▸ + 文字，细线分隔）  ⑤ 单个确认 = 红底主按钮  ⑥ 红笔圈（只标「你 / 当前」）
+   随机事件弹窗按「材质」区分五种卡（2026-12-22 第二版）：
+     突发（普通随机）  白卡纸 + 回形针，空心红印章「突发」
+     预警             白卡纸 + 顶边红白警戒斜纹，实心红印章「预警」，正文上方一块数值读数 .warn-readout
+     主线             牛皮纸档案夹（左上标签页「主线档案」）+ 白信笺 + 红黑条纹书签带（代替印章），
+                      选项前是勾选框（悬停打红勾），单按钮为墨黑签字按钮；不用回形针 / 图钉 / 胶带
+     新闻 / 合订本     撕边新闻纸，印章一律「新闻」，报头双线挪到「新闻来源」下面
+     欧冠 / 欧联       赛前秩序册封面（仿 60–90 年代欧冠决赛秩序册）：米黄纸 + 顶部出血钴蓝色块（欧联橙）+ 被纸边裁掉的老皮球，
+                      标题反白；编号行选项；单个确认 = 黑墨实心按钮；决赛页 = 整张秩序册封面（非对称瑞士式：
+                      整版色底 + 大皮球出血，「vs」对阵），封面下沿是票根撕线 + 两端半圆缺口。不倾斜、无印章、无双线
+   魔力电话卡（.magic）是专属紫色道具卡，不在此列。
+   赛程 / 意甲积分榜两个弹窗见下文「⑦」：赛程 = 赛程卡（白卡纸，秩序册排法；中缝折痕已删），
+     积分榜 = 官方张贴榜单 · 秩序册印刷风（红黑专色平涂、前四黑底大区块，2026-12-24 用户定稿）；赛程本轮 = ▸ + 红框小印戳，已赛行转灰、赛果胜绿平黑负红；米兰 = 整行红底。
+   决策记录 / 游戏存档 / 结局图鉴 / 通用确认框见下文「⑧」：决策记录 = 会议纪要（左栏轮次 + 红色页边线），
+     游戏存档 = 牛皮纸卷宗（标签页 No.1~3，空槽虚线），结局图鉴 = 收藏册（白卡 + 黑色相角 / 虚线空位），确认框 = 小便条。
+     ⚠ 用户规定（2026-12-22）：不再做「上粗下细」的报头双横线、不加英文眉题、队徽 / 图片保持彩色。
+   作用域：body:not(.ui-old)，旧界面弹窗完全不动。
+   ⚠ 旧规则多为「#random-event-modal.变体 子元素」（2 个 id + 1~2 个 class），
+     下面统一用前缀 body:not(.ui-old) #random-event-modal.modal:not(.magic) 压过它们。
+   ========================================================================== */
+body:not(.ui-old) {
+    --p-paper:   #FBF8F1;   /* 白卡纸 */
+    --p-news:    #EFE8D8;   /* 新闻纸 */
+    --p-ink:     #1D1B19;
+    --p-ink-2:   #3B3530;   /* 正文 */
+    --p-mute:    #8D8377;   /* 灰墨 */
+    --p-rule:    rgba(47, 42, 38, 0.24);
+    --p-red:     #C2302A;
+    --p-red-hi:  #F0675C;   /* 黑卡上的红 */
+    --p-coal:    #242424;
+    --p-cream:   #F4EEE3;
+    --p-green:   #2F6E2E;
+    --p-font: "Cormorant Garamond", "Noto Serif SC", Georgia, "Songti SC", serif;
+    /* 欧冠 / 欧联的颜色走卡片内变量 --u-*（见文件末「欧冠 / 欧联：赛前秩序册封面」） */
+    --p-sans: "Oswald", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------- ① 纸片：遮罩 + 卡片（基础 = 突发） ---------- */
+body:not(.ui-old) #random-event-modal.modal:not(.magic) {
+    background-color: rgba(29, 27, 25, 0.58);
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .modal-content {
+    --tilt: -0.6deg;
+    position: relative;
+    container-type: inline-size;          /* 内部字号用 cqw（参照卡片宽） */
+    box-sizing: border-box;
+    width: min(90vw, 372px); max-width: 372px; max-height: none;
+    margin: 0;
+    padding: 30px 24px 22px;
+    overflow: visible;                    /* 回形针 / 图钉 / 胶带要伸出纸边；长正文在 #random-event-description 内滚动 */
+    background: var(--p-paper);
+    border: none; border-radius: 0;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(47, 42, 38, 0.1);
+    color: var(--p-ink);
+    font-family: var(--p-font);
+    font-synthesis: none;
+    font-variant-numeric: lining-nums;
+    text-align: left;
+    --paper-in: 0;                        /* 入场进度 1→0；不支持 @property 的旧浏览器靠这个兜底，静止时 = 0 */
+    transform: translateY(calc(var(--paper-in) * 14px)) rotate(calc(var(--tilt) - var(--paper-in) * 1.6deg));
+    opacity: calc(1 - var(--paper-in));
+    animation: paper-in 0.24s ease-out;
+}
+/* 唯一的入场动作：纸从桌面上方落下摆正（终点角度取各卡自己的 --tilt）
+   ⚠ 不要直接对 transform / opacity 写关键帧（2026-12-24「主线的字刚出来很糊」）：
+     transform 动画会让 Chrome 把整张卡升成合成层——先按「没转过」的样子栅格化，再由合成器整张位图旋转 + 小数位移重采样，
+     动画那 0.24s 里所有字都发虚（慢机上更久），结束后才重绘清晰；倾斜的突发 / 预警 / 主线卡都中招。
+     现在只对注册过的数值 --paper-in 做动画（不会被合成），transform / opacity 每帧由它算出、在主线程带着旋转直接重绘，字始终是清晰的。
+     动作与原先完全一样（下落 14px + 多转 1.6° + 淡入，ease-out）；不支持 @property 的浏览器退化为 0.12s 后直接出现。 */
+@property --paper-in {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+}
+@keyframes paper-in {
+    from { --paper-in: 1; }
+    to   { --paper-in: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body:not(.ui-old) #random-event-modal.modal:not(.magic) .modal-content { animation: none; }
+}
+/* 固定物：默认回形针夹在左上角（预警 / 主线 / 新闻 / 欧冠各自改写） */
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .modal-content::before {
+    content: "";
+    position: absolute; left: 22px; top: -16px;
+    width: 13px; height: 44px;
+    background: url("assets/ui/paperclip.png") center / contain no-repeat;
+    transform: rotate(-8deg);
+    filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.18));
+    pointer-events: none;
+}
+
+/* ---------- ② 标题 + 报头双线 + ③ 红印章 ---------- */
+body:not(.ui-old) #random-event-modal.modal:not(.magic) #random-event-title {
+    position: static;
+    margin: 0; padding: 0 17cqw 0 0;      /* 右侧给印章让位 */
+    border: none;
+    color: var(--p-ink);
+    font-family: inherit; font-weight: 400;
+    font-size: 6.4cqw; line-height: 1.25; letter-spacing: 0.14em;
+    text-align: left;
+}
+body:not(.ui-old) #random-event-modal.modal.injury-card:not(.magic) #random-event-title::before { content: "队医"; }   /* 伤病卡「队医的报告」（injury-system.js 加 .injury-card），其余同突发 */
+body:not(.ui-old) #random-event-modal.modal:not(.magic) #random-event-title::before {   /* 红印章：右上角 */
+    content: "突发";
+    position: absolute; right: 22px; top: 18px; left: auto; bottom: auto;
+    display: block;
+    margin: 0; padding: 3px 9px 3px 10px;
+    border: 1.5px solid var(--p-red);
+    background: none;
+    color: var(--p-red);
+    font-family: inherit; font-weight: 400;
+    font-size: 3.5cqw; line-height: 1.2; letter-spacing: 0.24em;
+    transform: rotate(4deg);
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic) #random-event-title::after {    /* 报头单线（2026-12-25 用户：上粗下细双线改单线） */
+    content: "";
+    position: static;                     /* 旧新闻样式把它设成 absolute，须复位 */
+    display: block;
+    width: auto; height: 0;
+    margin: 12px -17cqw 0 0;              /* 抵消标题右侧 padding，横线通栏 */
+    background: none;
+    border: none;
+    border-top: 1.5px solid var(--p-ink);
+}
+
+/* ---------- 正文 ---------- */
+body:not(.ui-old) #random-event-modal.modal:not(.magic) #random-event-description {
+    margin: 16px 0 14px;
+    max-height: 52vh; overflow-y: auto;
+    color: var(--p-ink-2);
+    font-family: inherit; font-style: normal;
+    font-size: 4.15cqw; line-height: 1.85; letter-spacing: 0.02em;
+    text-align: justify;
+    white-space: normal;
+    scrollbar-width: thin; scrollbar-color: #cfc4b0 transparent;
+}
+
+/* ---------- ④ 选项条 ---------- */
+body:not(.ui-old) #random-event-modal.modal:not(.magic) #random-event-options {
+    display: flex; flex-direction: column;
+    margin: 0;
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .random-event-option {
+    display: flex; align-items: baseline; gap: 2.6cqw;
+    width: 100%; min-width: 0; margin: 0;
+    padding: 3cqw 1.6cqw;
+    background: transparent;
+    border: none; border-top: 1px solid var(--p-rule); border-radius: 0;
+    box-shadow: none; clip-path: none;
+    color: var(--p-ink);
+    font-family: inherit; font-weight: 400;
+    font-size: 4.1cqw; line-height: 1.5; letter-spacing: 0.03em;
+    font-variant-numeric: lining-nums;    /* <button> 不继承卡片的 lining-nums，「-10」会变成旧式数字 */
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .random-event-option::before {
+    content: "▸"; flex: 0 0 auto;
+    color: var(--p-red);
+    transition: transform 0.12s ease;
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .random-event-option:last-of-type { border-bottom: 1px solid var(--p-rule); }
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .random-event-option:hover {
+    background: rgba(194, 48, 42, 0.07);
+    color: var(--p-ink);
+    border-color: var(--p-rule);
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .random-event-option:hover::before { transform: translateX(2px); }
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .random-event-option:focus-visible { outline: 2px solid var(--p-red); outline-offset: -2px; }
+
+/* ---------- ⑤ 单个确认 = 红底主按钮（与「开始比赛」同款） ---------- */
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .random-event-option--single,
+body:not(.ui-old) #random-event-modal.modal:not(.magic) #close-random-event {
+    display: block;
+    width: auto; min-width: 46%;
+    margin: 6px auto 0;
+    padding: 2.9cqw 8cqw;
+    background: var(--p-red);
+    border: none; border-radius: 1px;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+    color: #F4EEE3;
+    font-family: inherit; font-weight: 400;
+    font-size: 4cqw; line-height: 1.2; letter-spacing: 0.3em;
+    text-align: center;
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .random-event-option--single::before { content: none; }
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .random-event-option--single:hover,
+body:not(.ui-old) #random-event-modal.modal:not(.magic) #close-random-event:hover {
+    background: var(--p-red); color: #F4EEE3; filter: brightness(1.12);
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .random-event-option--single:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+body:not(.ui-old) #random-event-modal.modal:not(.magic) #close-random-event.hidden { display: none; }
+
+/* 可重复事件（必要的支持）：计数行 + 「关闭」做成纯文字次按钮 */
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .support-event-counter {
+    margin: 0 0 6px; color: var(--p-red); font-family: inherit; font-weight: 400;
+    font-size: 3.5cqw; letter-spacing: 0.18em;
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .support-task-dots { margin: 2px 0 12px; }
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .random-event-option.support-event-close {
+    justify-content: center; margin-top: 8px; border: none;
+    color: var(--p-mute); letter-spacing: 0.3em;
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic) .random-event-option.support-event-close::before { content: none; }
+
+/* ==========================================================================
+   预警：白卡纸 + 顶边警戒斜纹 + 实心印章 + 数值读数 + 后果条
+   ========================================================================== */
+body:not(.ui-old) #random-event-modal.modal.warning:not(.magic) .modal-content {
+    --tilt: 0.5deg;
+    padding-top: 34px;
+    border: none;
+}
+body:not(.ui-old) #random-event-modal.modal.warning:not(.magic) .modal-content::before {   /* 顶边红白斜纹，代替回形针 */
+    left: 0; right: 0; top: 0; width: auto; height: 9px;
+    background: repeating-linear-gradient(-45deg, var(--p-red) 0 9px, var(--p-paper) 9px 18px);
+    transform: none; filter: none;
+}
+body:not(.ui-old) #random-event-modal.modal.warning:not(.magic) #random-event-title::before {
+    content: "预警";
+    top: 22px;
+    background: var(--p-red); color: #F4EEE3;
+}
+body:not(.ui-old) #random-event-modal.modal.warning:not(.magic) #random-event-description { color: var(--p-ink-2); font-style: normal; }
+/* 数值读数：董事会信任度 ……… 24  低于 30 */
+body:not(.ui-old) #random-event-modal .warn-readout {
+    display: flex; align-items: baseline; gap: 2.6cqw;
+    margin: 0 0 12px; padding: 0 0 10px;
+    border-bottom: 1px dashed rgba(47, 42, 38, 0.32);
+    line-height: 1;
+}
+body:not(.ui-old) #random-event-modal .warn-stat { font-size: 4.1cqw; letter-spacing: 0.12em; color: var(--p-ink); }
+body:not(.ui-old) #random-event-modal .warn-val  { font-size: 12cqw; color: var(--p-red); letter-spacing: 0.02em; }
+body:not(.ui-old) #random-event-modal .warn-line { margin-left: auto; font-size: 3.4cqw; letter-spacing: 0.1em; color: var(--p-mute); }
+body:not(.ui-old) #random-event-modal .warn-readout.is-high .warn-val { color: var(--p-ink); }   /* 媒体过热（高于 80）不是坏事，数字用墨色 */
+/* 后果条 */
+body:not(.ui-old) #random-event-modal.modal.warning:not(.magic) .warning-note {
+    display: block;
+    margin: 12px 0 2px; padding: 8px 12px;
+    background: rgba(194, 48, 42, 0.07);   /* 只靠淡红底 +「后果」红字区分；不要左侧竖条（用户明令） */
+    border: none;
+    color: var(--p-ink);
+    font-size: 3.7cqw; line-height: 1.6; letter-spacing: 0.02em;
+    text-align: left;
+}
+body:not(.ui-old) #random-event-modal.modal.warning:not(.magic) .warning-note::before {
+    content: "后果"; margin-right: 2.4cqw;
+    color: var(--p-red); letter-spacing: 0.2em;
+}
+
+/* ==========================================================================
+   突发 / 伤病 / 预警：字不跟着纸转（2026-12-25 用户：倾斜卡片的字发糊，按主线卡处理）
+   卡片本体（文字所在层）不转；纸张底色 + 投影挪到 ::after，由它按原角度倾斜。外观与原先一致，字是正的。
+   预警的顶边红白斜纹也画进这张纸里，跟纸一起转（原 ::before 斜纹关掉）。
+   .modal-content 带 transform（入场动画）→ 自成层叠上下文，z-index:-1 的 ::after 画在文字之下。
+   ========================================================================== */
+body:not(.ui-old) #random-event-modal.modal:not(.magic):not(.mainline):not(.news):not(.ucl) .modal-content {
+    --tilt: 0deg;                          /* 文字层不转 */
+    --card-tilt: -0.6deg;                  /* 纸的角度 = 原突发卡 --tilt */
+    background: none;
+    box-shadow: none;
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic):not(.mainline):not(.news):not(.ucl).warning .modal-content {
+    --card-tilt: 0.5deg;                   /* = 原预警卡 --tilt */
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic):not(.mainline):not(.news):not(.ucl) .modal-content::after {
+    content: "";
+    position: absolute; inset: 0;
+    z-index: -1;
+    background: var(--p-paper);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(47, 42, 38, 0.1);
+    transform: rotate(var(--card-tilt));
+    pointer-events: none;
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic):not(.mainline):not(.news):not(.ucl).warning .modal-content::after {
+    background:
+        repeating-linear-gradient(-45deg, var(--p-red) 0 9px, var(--p-paper) 9px 18px) top / 100% 9px no-repeat,
+        var(--p-paper);
+}
+body:not(.ui-old) #random-event-modal.modal:not(.magic):not(.mainline):not(.news):not(.ucl).warning .modal-content::before { content: none; }
+
+/* ==========================================================================
+   主线：俱乐部机密档案（牛皮纸档案夹 + 夹在里面的白信笺 + 红黑条纹书签带）
+   —— 一看就是「一份要你签字的文件」，和突发（白纸 + 回形针）、预警（红白斜纹）、新闻（新闻纸）分开。
+   ::before = 信笺（带一张错位的底页）；::after = 档案夹（左上角标签页写「主线档案」）；
+   标题 ::before = 红黑条纹书签带（代替印章）；选项前是空白勾选框，悬停打红勾。
+   ⚠ .modal-content 有 transform → 自成层叠上下文，z-index:-1 的伪元素会画在它自己的背景之上，
+     所以卡片本身不铺底色，纸和夹子全部交给伪元素。
+   ========================================================================== */
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .modal-content {
+    /* 2026-12-25「主线的字又糊了」：文字层整体转 -0.4° 时，Chrome 在 1x/1.25x 屏上把每个字画在斜的像素网格上 → 发虚。
+       改成卡片本体（文字所在层）不转，只把纸（::before）、档案夹（::after）、投影框、书签带按原角度转——外观与原先一致，字是正的。
+       入场动画照旧（--paper-in 期间整张卡仍会多转一点再摆正）。 */
+    --tilt: 0deg;
+    --ml-tilt: -0.4deg;
+    padding: 40px 26px 24px;
+    margin-top: 26px;                      /* 给顶上伸出的标签页留位 */
+    background: none; border: none;
+    box-shadow: none;
+    color: var(--p-ink);
+}
+/* 信笺 + 错位底页 */
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .modal-content::before {
+    content: "";
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    margin: 0; z-index: -1;
+    border-radius: 1px;
+    background: var(--p-paper);            /* 原先左侧有一道淡红装订线，用户要求所有左侧竖条都不要 */
+    box-shadow:
+        0 1px 2px rgba(60, 40, 15, 0.25),
+        5px 5px 0 -1px #EFE7D6,
+        5px 5px 0 0 rgba(60, 40, 15, 0.16);
+    transform: rotate(var(--ml-tilt)); filter: none;
+}
+/* 牛皮纸档案夹：比信笺大一圈，略微转开一点角度；左上角伸出标签页 */
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .modal-content::after {
+    content: "主线档案";
+    position: absolute; left: -12px; right: -14px; top: -30px; bottom: -14px;
+    z-index: -2;
+    box-sizing: border-box;
+    padding: 6px 0 0 16px;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.24 0 0 0 0 0.12 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        linear-gradient(160deg, #D6BC8F 0%, #C9AC7C 60%, #BE9F6E 100%);
+    clip-path: polygon(0 5px, 5px 0, calc(42% - 16px) 0, 42% 26px, 100% 26px, 100% 100%, 0 100%);
+    filter: none;
+    transform: rotate(calc(var(--ml-tilt) + 1.1deg));   /* 卡片原 -0.4° + 档案夹自身 1.1° */
+    transform-origin: 30% 100%;
+    color: #5A4224;
+    font-family: var(--p-font);
+    font-size: 3.4cqw; line-height: 20px; letter-spacing: 0.42em;
+    text-align: left;
+    pointer-events: none;
+}
+/* 档案夹的投影另起一层（clip-path 会裁掉阴影）。
+   ⚠ 原先在 .modal-content 上用 filter: drop-shadow，加上卡片本身的 rotate，Chrome 会把整张卡先栅格化再旋转 → 正文发糊
+     （2026-12-24 用户反馈）。改成借正文的 ::before 画一块与档案夹主体同位、同角度的透明框，只投 box-shadow，不碰文字图层。
+     （正文是滚动容器，但这块框的包含块是 .modal-content，不会被正文的 overflow 裁掉） */
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .modal-content { filter: none; }
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) #random-event-description::before {
+    content: "";
+    position: absolute; left: -12px; right: -14px; top: -4px; bottom: -14px;   /* = 档案夹去掉顶上 26px 标签页那一截 */
+    z-index: -3;
+    transform: rotate(calc(var(--ml-tilt) + 1.1deg));
+    transform-origin: 30% 100%;
+    box-shadow: 0 14px 22px rgba(0, 0, 0, 0.36);
+    pointer-events: none;
+}
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) #random-event-title {
+    padding-right: 16cqw;
+    color: var(--p-ink);
+    font-family: inherit; font-weight: 700;
+    font-size: 6.6cqw; letter-spacing: 0.1em;
+}
+/* 红黑条纹书签带：从信笺顶边垂下，下端燕尾 */
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) #random-event-title::before {
+    content: "";
+    right: 24px; top: 0;                   /* 顶端与信笺上沿平齐（原先高出 6px） */
+    width: 22px; height: 64px;
+    padding: 0; border: none;
+    background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.22)),
+        repeating-linear-gradient(90deg, #C8102E 0 4px, #161413 4px 7.4px);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+    transform: rotate(var(--ml-tilt));
+    filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.3));
+}
+/* 标题下：一道通栏单线，左端一段印成米兰红——红段与黑线同粗、同一条基线
+   （原先是 4px 红粗段压在 1px 黑细线上，等于又是一粗一细，2026-12-24 用户指出后改掉） */
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) #random-event-title::after {
+    height: 2px; margin-top: 14px;
+    border: none;
+    background:
+        linear-gradient(var(--p-red), var(--p-red)) 0 0 / 54px 100% no-repeat,
+        var(--p-ink);
+}
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) #random-event-description {
+    color: var(--p-ink-2);
+    white-space: pre-line;
+}
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .highlight-red { color: var(--p-red); font-weight: 700; }
+/* 选项：空白勾选框，悬停 / 键盘聚焦时打上红勾 */
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .random-event-option { align-items: flex-start; gap: 3cqw; }
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .random-event-option::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 3.5cqw; height: 3.5cqw;
+    margin-top: 0.95cqw;
+    border: 1.5px solid var(--p-ink);
+    background: none;
+    transition: none;
+}
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .random-event-option:hover { background: rgba(194, 48, 42, 0.05); }
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .random-event-option:hover::before,
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .random-event-option:focus-visible::before {
+    transform: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 10.5l4.2 4.6L18.5 1.5' fill='none' stroke='%23C2302A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 30% 10% / 140% 140% no-repeat;
+}
+/* 单按钮：墨黑签字按钮，底边一道米兰红（与突发的红按钮区分） */
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .random-event-option--single,
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .random-event-option--single:hover {
+    background: var(--p-ink); color: var(--p-cream);
+    box-shadow: inset 0 -3px 0 var(--p-red), 0 3px 6px rgba(0, 0, 0, 0.22);
+}
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .random-event-option--single::before { content: none; }
+body:not(.ui-old) #random-event-modal.modal.mainline:not(.magic) .random-event-option.support-event-close::before { content: none; }
+
+/* ==========================================================================
+   新闻 / 新闻合订本：撕边新闻纸，不夹回形针；印章一律「新闻」；双线在新闻来源下面
+   ========================================================================== */
+body:not(.ui-old) #random-event-modal.modal.news:not(.magic) .modal-content {
+    --tilt: 0deg;                         /* 用户要求：只有突发 / 预警 / 主线卡倾斜，新闻摆正 */
+    background: none; box-shadow: none; isolation: isolate;
+}
+body:not(.ui-old) #random-event-modal.modal.news:not(.magic) .modal-content::before {
+    left: 0; top: 0; width: 100%; height: 100%;
+    z-index: -1;
+    /* 纹理：与页面同源的 SVG 噪点，透明度加重一档（0.07→0.13）做出新闻纸的粗糙感
+       （newspaper.png 是横长撕纸，铺到竖长卡片上会拉成条纹） */
+    background: var(--p-news) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.40 0 0 0 0 0.32 0 0 0 0.13 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") repeat;
+    transform: none; filter: none;
+    clip-path: polygon(
+        0% 0.8%, 6% 0.2%, 11% 0.9%, 17% 0.3%, 24% 0.7%, 31% 0.1%, 38% 0.8%, 46% 0.4%, 53% 1%, 61% 0.25%,
+        68% 0.75%, 76% 0.15%, 83% 0.85%, 90% 0.3%, 96% 0.7%, 100% 0.25%,
+        99.6% 30%, 100% 62%,
+        100% 99.7%, 93% 99%, 86% 99.8%, 79% 99.15%, 71% 99.75%, 63% 98.95%, 56% 99.65%, 48% 99.1%,
+        41% 99.85%, 33% 99.2%, 26% 99.75%, 18% 99%, 11% 99.7%, 5% 99.25%, 0% 99.8%,
+        0.4% 70%, 0% 35%);
+}
+body:not(.ui-old) #random-event-modal.modal.news:not(.magic) .modal-content::after {   /* 投影另起一层，免得被 clip-path 裁掉 */
+    content: ""; position: absolute; inset: 4px 2px 2px; z-index: -2;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32);
+    pointer-events: none;
+}
+body:not(.ui-old) #random-event-modal.modal.news:not(.magic) #random-event-title {
+    padding-right: 17cqw; margin-bottom: 0;
+    font-size: 7cqw; letter-spacing: 0.1em;
+}
+body:not(.ui-old) #random-event-modal.modal.news:not(.magic) #random-event-title::before { content: "新闻"; letter-spacing: 0.24em; }
+body:not(.ui-old) #random-event-modal.modal.news:not(.magic) #random-event-title::after { content: none; }
+body:not(.ui-old) #random-event-modal.modal.news:not(.magic) #random-event-description { margin-top: 10px; }
+body:not(.ui-old) #random-event-modal.modal.news:not(.magic) .news-source {
+    position: relative;
+    display: block; margin: 0 0 14px; padding: 0 0 11px;
+    color: var(--p-mute); font-family: inherit; font-style: normal;
+    font-size: 3.3cqw; letter-spacing: 0.08em; line-height: 1.4;
+}
+body:not(.ui-old) #random-event-modal.modal.news:not(.magic) .news-source::after {   /* 报头单线：在新闻来源下面（2026-12-25 双线改单线） */
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 0;
+    border-top: 1.5px solid var(--p-ink);
+}
+body:not(.ui-old) #random-event-modal.modal.news:not(.magic) .news-para {
+    margin: 0 0 0.6em; text-indent: 2em;
+    color: var(--p-ink-2); font-family: inherit;
+    font-size: 4.05cqw; line-height: 1.85;
+}
+body:not(.ui-old) #random-event-modal.modal.news:not(.magic) .news-item-title {
+    margin: 0 0 4px;
+    color: var(--p-ink); font-family: inherit; font-weight: 400;
+    font-size: 4.8cqw; letter-spacing: 0.08em; line-height: 1.35;
+}
+body:not(.ui-old) #random-event-modal.modal.news:not(.magic) .news-item-rule {
+    height: 0; margin: 16px 0; background: none;
+    border-top: 1px solid var(--p-rule);
+}
+
+/* ==========================================================================
+   ⑦ 赛程 / 意甲积分榜 · 纸件（2026-12-22）
+   ---------------------------------------------------------------------------
+   赛程 = 俱乐部印发的赛程卡：白卡纸（2026-12-24 删掉中缝折痕），按秩序册赛程表排「轮次 | 对手 | 赛果」，
+          标题下单细线，细点线分行；未赛行同样墨色、只靠右侧「待赛」淡字区分；
+          本轮 = 轮次号前红色「▸」+ 右侧「本轮」红框小印戳（不铺底色、不加左竖条、不用红笔圈）；
+          已赛行 = 轮次 / 对手转灰，赛果胜绿平黑负红（2026-12-24）；
+          欧战行 = 浅灰网点底（报纸表格区分赛事的做法），转会窗行 = 虚线夹住的一行附注；队徽彩色原图。
+   积分榜（第七版 + 配色，2026-12-24）= 纸质秩序册内页积分表：纸色与赛程卡完全一致，衬线印刷字，所有行字号一致；
+          标题居中 + 单细线；分区 = 行首实心小方块（旧界面原定色：欧冠蓝 / 欧联橙 / 降级灰，图例同色）+ 留白 + 墨色细实线；
+          字色层级参考懂球帝（名次灰、队名黑、积分粗）；米兰名次 / 队名粗体、队名与积分深红字；关闭按钮黑色。不加文字，DOM / JS 不动。
+   ⚠ 用户明令：不要「上粗下细」的报头双线；队徽保持彩色原图；不加英文装饰小字；赛程 / 积分榜不用红笔圈；
+     不要任何左侧强调竖条（border-left 色条 / 左色带 / inset 左阴影）；
+     两张都不倾斜（只有突发 / 预警 / 主线这类卡片才歪），入场只下落淡入。
+   只改外观：DOM、文案、列和行都不变（图例 / 细线的上下次序用 flex order 调，不动 DOM）。
+   长表在纸内滚动（#schedule-list / #standings-list 自己滚，标题与按钮不动）。
+   作用域：body:not(.ui-old) #schedule-modal / #standings-modal；旧规则多为 1 个 id 或 2~3 个 class，下面都压得过。
+   ========================================================================== */
+body:not(.ui-old) #schedule-modal.modal,
+body:not(.ui-old) #standings-modal.modal {
+    background-color: rgba(29, 27, 25, 0.58);
+}
+body:not(.ui-old) #schedule-modal .modal-content,
+body:not(.ui-old) #standings-modal .modal-content {
+    position: relative;
+    container-type: inline-size;          /* 内部字号用 cqw（参照纸宽） */
+    box-sizing: border-box;
+    display: flex; flex-direction: column;
+    width: min(90vw, 372px); max-width: 372px;
+    max-height: min(84vh, 740px);
+    margin: 0;
+    overflow: visible;                    /* 纸本身不滚，表格区自己滚 */
+    border: none; border-radius: 0;
+    color: var(--p-ink);
+    font-family: var(--p-font);
+    font-synthesis: none;
+    font-variant-numeric: lining-nums tabular-nums;
+    text-align: left;
+    transform: none;                      /* ⚠ 用户规定：只有随机事件类卡片（突发 / 预警 / 主线）倾斜，赛程 / 积分榜一律摆正 */
+    animation: sched-table-in 0.22s ease-out;
+}
+/* 入场：只做下落淡入，不旋转 */
+@keyframes sched-table-in {
+    from { transform: translateY(12px); opacity: 0; }
+    to   { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body:not(.ui-old) #schedule-modal .modal-content,
+    body:not(.ui-old) #standings-modal .modal-content { animation: none; }
+}
+/* 共用：标题下一道单细线（⚠ 用户明令：不要「上粗下细」的报头双线） */
+body:not(.ui-old) #schedule-modal .season-intro-rule,
+body:not(.ui-old) #standings-modal .season-intro-rule {
+    flex: 0 0 auto;
+    width: auto; height: 0;
+    margin: 3.2cqw 0 0;
+    background: none;
+    border: none; border-top: 1px solid rgba(47, 42, 38, 0.55);
+}
+/* 共用：表格区在纸内滚动 */
+body:not(.ui-old) #schedule-modal #schedule-list,
+body:not(.ui-old) #standings-modal #standings-list {
+    flex: 1 1 auto; min-height: 0;
+    display: block;
+    margin: 0 -2.4cqw 0 -2cqw; padding: 0 2.4cqw 0 2cqw;   /* 右：滚动条挪到纸边，不压赛果列；左：给红笔圈留出伸出的余量（滚动区会裁切） */
+    overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: #cfc4b0 transparent;
+}
+/* 共用：队徽（彩色原图，不加任何滤镜） */
+body:not(.ui-old) #schedule-modal .sch-crest,
+body:not(.ui-old) #standings-modal .st-crest {
+    width: 1.2em; height: 1.2em;
+    margin-right: 0.5em;
+    vertical-align: -0.25em;
+}
+/* 共用：关闭 = 红底主按钮（与随机事件卡的单个确认同款） */
+body:not(.ui-old) #schedule-modal #close-schedule-modal,
+body:not(.ui-old) #standings-modal #close-standings-modal {
+    flex: 0 0 auto; order: 9;
+    display: block; align-self: center;
+    width: auto; min-width: 46%;
+    margin: 4.6cqw auto 0;
+    padding: 2.9cqw 8cqw;
+    background: var(--p-red);
+    border: none; border-radius: 1px;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+    color: #F4EEE3;
+    font-family: inherit; font-weight: 400;
+    font-size: 4cqw; line-height: 1.2; letter-spacing: 0.3em;
+    text-align: center;
+}
+body:not(.ui-old) #schedule-modal #close-schedule-modal:hover,
+body:not(.ui-old) #standings-modal #close-standings-modal:hover { background: var(--p-red); filter: brightness(1.12); }
+body:not(.ui-old) #schedule-modal #close-schedule-modal:active,
+body:not(.ui-old) #standings-modal #close-standings-modal:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+
+/* ---------- 赛程：赛程卡 ---------- */
+body:not(.ui-old) #schedule-modal .modal-content {
+    padding: 26px 22px 20px;
+    background:
+        /* 原先有中缝折痕 + 上半页微暗（对折卡），用户看着像「上半部分被覆盖过」，2026-12-24 删掉 */
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.40 0 0 0 0 0.32 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        var(--p-paper);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(47, 42, 38, 0.1);
+}
+body:not(.ui-old) #schedule-modal h2 {
+    flex: 0 0 auto;
+    margin: 0; padding: 0;
+    color: var(--p-ink);
+    font-family: inherit; font-weight: 400;
+    font-size: 6.6cqw; line-height: 1.2; letter-spacing: 0.12em;
+    text-align: left;
+}
+body:not(.ui-old) #schedule-modal .season-intro-rule { margin-bottom: 1cqw; }
+body:not(.ui-old) #schedule-modal .schedule-row {
+    position: relative;
+    display: grid; grid-template-columns: 8cqw 1fr auto; align-items: center; gap: 2.6cqw;
+    padding: 2.15cqw 1.4cqw;
+    background: none;
+    border: none; border-radius: 0;
+    border-bottom: 1px dotted rgba(47, 42, 38, 0.4);
+    color: var(--p-ink);
+    font-size: 3.95cqw; line-height: 1.3; font-weight: 400;
+    letter-spacing: 0.03em;
+}
+body:not(.ui-old) #schedule-modal .sch-round {
+    color: var(--p-mute);
+    font-size: 3.2cqw; letter-spacing: 0.04em;
+    text-align: right;
+}
+body:not(.ui-old) #schedule-modal .sch-result {
+    font-size: 3.6cqw; font-weight: 400; letter-spacing: 0.08em;
+    text-align: right; white-space: nowrap;
+}
+body:not(.ui-old) #schedule-modal .sch-result.win,
+body:not(.ui-old) #schedule-modal .sch-result.draw,
+body:not(.ui-old) #schedule-modal .sch-result.loss { font-weight: 700; }   /* 只有比分数字吃到 700（中文只有 400 且禁了合成）：比分粗、胜平负细 */
+body:not(.ui-old) #schedule-modal .sch-result.win  { color: #2f6e2e; }   /* 赛果：胜绿 / 平黑 / 负红（绿与方针面板的增益同色） */
+body:not(.ui-old) #schedule-modal .sch-result.draw { color: var(--p-ink); }
+body:not(.ui-old) #schedule-modal .sch-result.loss { color: var(--p-red); }
+body:not(.ui-old) #schedule-modal .sch-result.upcoming { color: rgba(141, 131, 119, 0.75); }
+/* 未赛：文字照常墨色，只靠右侧「待赛」淡字表示还没踢 */
+body:not(.ui-old) #schedule-modal .schedule-row.upcoming { color: var(--p-ink); }
+/* 本轮：不铺底色、不加左竖条（用户否掉了）；轮次号前一个红色「▸」，右侧「本轮」做成一枚小小的红框印戳。
+   （红笔圈主界面方针面板已用过，这里不用） */
+body:not(.ui-old) #schedule-modal .schedule-row.current { color: var(--p-ink); font-weight: 400; background: none; }
+body:not(.ui-old) #schedule-modal .schedule-row.current .sch-round { color: var(--p-red); }
+body:not(.ui-old) #schedule-modal .schedule-row.current .sch-round::before { content: "▸"; margin-right: 0.3em; }
+body:not(.ui-old) #schedule-modal .schedule-row.current .sch-result {
+    padding: 0.35cqw 1.3cqw 0.35cqw 1.6cqw;
+    border: 1.5px solid var(--p-red);
+    border-radius: 1px;
+    color: var(--p-red);
+    font-size: 3.3cqw; letter-spacing: 0.24em; line-height: 1.2;
+    transform: rotate(-3deg);             /* 盖得略歪的印戳（只是这枚小戳，纸本身是正的） */
+}
+/* 欧战行：浅灰网点底，字小一号 */
+body:not(.ui-old) #schedule-modal .schedule-row.ucl-row {
+    background: radial-gradient(rgba(47, 42, 38, 0.2) 0.55px, transparent 0.95px) 0 0 / 3px 3px;   /* 印刷网点底 */
+    font-size: 3.6cqw;
+    color: var(--p-ink-2);
+}
+body:not(.ui-old) #schedule-modal .schedule-row.ucl-row .sch-round { color: var(--p-mute); font-weight: 400; }
+body:not(.ui-old) #schedule-modal .schedule-row.ucl-row .sch-name { color: inherit; }
+body:not(.ui-old) #schedule-modal .schedule-row.ucl-row.upcoming { color: var(--p-ink-2); }
+/* 转会窗行：上下虚线夹住的一行附注 */
+body:not(.ui-old) #schedule-modal .schedule-row.transfer-row {
+    border-top: 1px dashed rgba(47, 42, 38, 0.45);
+    border-bottom: 1px dashed rgba(47, 42, 38, 0.45);
+    margin-top: -1px;                     /* 与上一行的点线重合 */
+    color: var(--p-ink-2);
+    font-size: 3.4cqw; letter-spacing: 0.2em;
+}
+body:not(.ui-old) #schedule-modal .schedule-row.transfer-row .sch-round  { color: var(--p-mute); font-weight: 400; letter-spacing: 0.04em; }
+body:not(.ui-old) #schedule-modal .schedule-row.transfer-row .sch-name   { color: inherit; font-weight: 400; }
+body:not(.ui-old) #schedule-modal .schedule-row.transfer-row .sch-result { color: var(--p-mute); }
+body:not(.ui-old) #schedule-modal .sch-transfer-icon { width: 1.1em; height: 1.1em; margin-right: 0.55em; vertical-align: -0.2em; color: var(--p-ink-2); }
+/* 已赛（联赛 / 欧战 / 转会窗行都算）：轮次与对手转灰，队徽仍是彩色原图；联赛赛果照常胜绿平黑负红。
+   放在本节最后，压过上面欧战行 / 转会窗行的同级规则 */
+body:not(.ui-old) #schedule-modal .schedule-row.played,
+body:not(.ui-old) #schedule-modal .schedule-row.played .sch-round,
+body:not(.ui-old) #schedule-modal .schedule-row.played .sch-name,
+body:not(.ui-old) #schedule-modal .schedule-row.played .sch-transfer-icon,
+body:not(.ui-old) #schedule-modal .schedule-row.played .sch-result.upcoming { color: #9a9086; }
+/* 踢过的欧战行不再铺网点底（只有未赛的欧战行保留） */
+body:not(.ui-old) #schedule-modal .schedule-row.ucl-row.played { background: none; }
+/* 赛程队徽比积分榜略大（2026-12-24 用户要求放大） */
+body:not(.ui-old) #schedule-modal .sch-crest { width: 1.5em; height: 1.5em; vertical-align: -0.4em; }
+
+/* ---------- 积分榜（第七版 + 配色，2026-12-24）「纸质秩序册内页 · 积分表」 ----------
+   用户原话：忘掉之前的要求，直接按纸质秩序册的审美做，不要前四放大，就简单的纸质，不改文字；
+   之后补充：纸色与赛程卡一致、行首小方块用原定颜色、关闭按钮用黑色、配色参考懂球帝。
+     · 纸 = 与 #schedule-modal 完全相同的 var(--p-paper) + 噪点纸纹；衬线印刷字，所有行字号一致。
+     · 标题居中 + 下面一道单细线（不做上粗下细双线）；图例原文不动，居中排在细线下。
+     · 分区：每行最左一枚实心小方块，颜色 = 旧界面原定的分区色（欧冠 #2f6ea1 蓝 / 欧联 #c8841e 橙 / 降级 #8a8a8a 灰），
+       图例方块同色；借懂球帝「名次旁一块分区色」的读法，但用小方块代替 App 的左侧色条（用户禁左侧竖条）。
+       区与区之间再留一段空隙 + 一道墨色细实线，行间细点线。
+     · 字色层级（懂球帝式）：名次灰墨、队名墨黑、积分数字粗体。
+     · 米兰 = 名次 / 队名粗体，队名与积分印米兰深红 #8B0000（旧界面原定），不铺底色。
+   DOM / 文案 / JS 全部不动；不加任何文字。纸是正的，入场只下落淡入。 */
+body:not(.ui-old) #standings-modal .modal-content {
+    --ink:     var(--p-ink);               /* 墨黑 */
+    --stock:   var(--p-paper);             /* 与赛程卡同一张白卡纸 */
+    --z-ucl:   #2f6ea1;                    /* 分区色 = 旧界面积分榜原定配色（style.css 旧规则 .zone-dot） */
+    --z-uel:   #c8841e;
+    --z-releg: #8a8a8a;
+    --milan:   #8B0000;                    /* 米兰队名字色（旧界面原定） */
+    padding: 26px 22px 20px;
+    background:                            /* 与 #schedule-modal .modal-content 完全相同的纸色 + 噪点纸纹 */
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.40 0 0 0 0 0.32 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        var(--p-paper);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(47, 42, 38, 0.1);
+    color: var(--ink);
+}
+/* 标题：居中衬线印刷字，下面一道单细线（共用 .season-intro-rule） */
+body:not(.ui-old) #standings-modal h2 {
+    flex: 0 0 auto;
+    margin: 0; padding: 0;
+    color: var(--ink);
+    font-family: inherit; font-weight: 400;
+    font-size: 6.6cqw; line-height: 1.2; letter-spacing: 0.16em; text-indent: 0.16em;
+    text-align: center;
+}
+body:not(.ui-old) #standings-modal .season-intro-rule { border-top-color: var(--ink); opacity: 0.7; }
+/* 图例：原文不动，居中，小方块记号与行首记号同款 */
+body:not(.ui-old) #standings-modal .standings-legend {
+    flex: 0 0 auto;
+    display: flex; justify-content: center; gap: 6cqw;
+    margin: 2.4cqw 0 1.6cqw; padding: 0;
+    color: var(--ink);
+    font-size: 3.3cqw; letter-spacing: 0.1em;
+}
+body:not(.ui-old) #standings-modal .standings-legend span { gap: 1.6cqw; }
+/* 分区记号：实心小方块（借懂球帝「名次旁一块分区色」的读法，用小方块代替 App 的左侧色条） */
+body:not(.ui-old) #standings-modal .zone-dot,
+body:not(.ui-old) #standings-modal .standings-row::before {
+    box-sizing: border-box;
+    width: 2.4cqw; height: 2.4cqw;
+    border: none; border-radius: 0;
+    background: none;
+}
+body:not(.ui-old) #standings-modal .zone-dot.zone-ucl,
+body:not(.ui-old) #standings-modal .standings-row.zone-ucl::before   { background: var(--z-ucl); }
+body:not(.ui-old) #standings-modal .zone-dot.zone-uel,
+body:not(.ui-old) #standings-modal .standings-row.zone-uel::before   { background: var(--z-uel); }
+body:not(.ui-old) #standings-modal .zone-dot.zone-releg,
+body:not(.ui-old) #standings-modal .standings-row.zone-releg::before { background: var(--z-releg); }
+body:not(.ui-old) #standings-modal #standings-list {
+    margin: 0 -2.4cqw 0 0; padding: 0 2.4cqw 0 0;   /* 右：滚动条挪到纸边 */
+}
+/* 行：记号 | 名次 | 队徽 + 队名 | 积分；字号全部一致 */
+body:not(.ui-old) #standings-modal .standings-row {
+    position: relative;
+    display: grid; grid-template-columns: 2.4cqw 6.4cqw 1fr auto; align-items: center; gap: 2.2cqw;
+    margin: 0;
+    padding: 1.05cqw 0.6cqw;
+    background: none;
+    border: none; border-radius: 0;
+    border-bottom: 1px dotted rgba(38, 34, 30, 0.42);
+    color: var(--ink);
+    font-size: 3.9cqw; line-height: 1.3; font-weight: 400;
+    letter-spacing: 0.03em;
+    text-align: left;
+}
+body:not(.ui-old) #standings-modal .standings-row::before { content: ""; display: block; transform: translateY(-0.35cqw); }   /* 衬线字视觉中心偏上，方块跟着上提一点 */
+/* 字色层级（参考懂球帝：名次灰、队名墨黑、积分最重） */
+body:not(.ui-old) #standings-modal .st-rank,
+body:not(.ui-old) #standings-modal .st-name,
+body:not(.ui-old) #standings-modal .st-points { white-space: nowrap; color: inherit; font-weight: 400; }
+body:not(.ui-old) #standings-modal .st-rank   { font-size: 4.1cqw; text-align: right; color: var(--p-mute); }
+body:not(.ui-old) #standings-modal .st-name   { min-width: 0; display: flex; align-items: center; overflow: hidden; }
+body:not(.ui-old) #standings-modal .st-points { font-size: 4cqw; font-weight: 700; letter-spacing: 0.06em; text-align: right; }   /* 数字走 Cormorant 700，「分」仍是 400 */
+/* 分区：区与区之间留一段空隙 + 一道墨色细实线（单线） */
+body:not(.ui-old) #standings-modal .standings-row.zone-ucl:has(+ .standings-row:not(.zone-ucl)),
+body:not(.ui-old) #standings-modal .standings-row.zone-uel:has(+ .standings-row:not(.zone-uel)) {
+    border-bottom: 1px solid var(--ink);
+    margin-bottom: 2cqw;
+}
+body:not(.ui-old) #standings-modal .standings-row:has(+ .standings-row.zone-releg) { border-bottom: none; }
+body:not(.ui-old) #standings-modal .standings-row:not(.zone-releg) + .standings-row.zone-releg {
+    margin-top: 2cqw;
+    border-top: 1px solid var(--ink);
+}
+body:not(.ui-old) #standings-modal .standings-row:last-child { border-bottom: none; }
+/* 米兰（关注球队）：名次 / 队名粗体，队名与积分印米兰深红字，不铺底色 */
+body:not(.ui-old) #standings-modal .standings-row.is-milan .st-rank,
+body:not(.ui-old) #standings-modal .standings-row.is-milan .st-name { font-weight: 700; }
+body:not(.ui-old) #standings-modal .standings-row.is-milan .st-rank { color: var(--ink); }
+body:not(.ui-old) #standings-modal .standings-row.is-milan .st-name,
+body:not(.ui-old) #standings-modal .standings-row.is-milan .st-points { color: var(--milan); }
+/* 关闭：黑色实心按钮（用户指定，不用红） */
+body:not(.ui-old) #standings-modal #close-standings-modal,
+body:not(.ui-old) #standings-modal #close-standings-modal:hover { margin-top: 4cqw; background: var(--ink); color: var(--stock); }
+body:not(.ui-old) #standings-modal #close-standings-modal:hover { filter: brightness(1.35); }
+
+/* ==========================================================================
+   ⑧ 决策记录 / 游戏存档 / 结局图鉴 · 纸件（2026-12-22）
+   ---------------------------------------------------------------------------
+   三张共用骨架：纸片 + 标题（无英文眉题）+ 标题下一道单细线（不做上粗下细双线）+ 列表在纸内滚动 + 红底「关闭」。
+   决策记录 = 会议纪要 / 工作日志：白卡纸，左边一栏灰墨写轮次，右栏正文，只靠留白和对齐分栏（用户规定不要左侧竖条 / 竖线）；
+              每条＝事件名 / 所选做法 / 数值变化（增绿减红，与方针面板同色），细横线分条；
+              警戒议程（kind:'event'，不带 .history-row-special）事件名写成红字；空记录＝一页空白横格。
+   游戏存档 = 档案柜里的三个牛皮纸卷宗：每槽一个卷宗，左上角伸出标签页（No.1~3，CSS 计数器）；
+              有档＝牛皮纸实心，空槽＝虚线空位；槽内按钮做成细线方框小签，删除用红字。
+   结局图鉴 = 结局卡目录：新界面全部结局开放（JS：renderGallery 的 usesNewRules() 分支），每个结局一张小索引卡
+              （编号 / 短线 / 标题居中），已达成的右上角一颗金色五角星；未达成「明天」预览用 4 意甲 / 2 欧冠示意（getTomorrowStats）。
+   通用确认（#confirm-modal，存档覆盖用）= 一张小便条：「返回」细线次按钮 +「确认」红底主按钮。
+   全部摆正：只有事件卡片（预警 / 随机 / 主线）倾斜，这几张纸终态不旋转，入场只上移淡入（paper-in-flat）。
+   决策记录 / 存档只改外观（决策记录的左栏用 display:contents 把表头拆进网格）；图鉴按用户要求改了开放规则（仅新界面）。
+   作用域：body:not(.ui-old)，旧界面不动；结局卡（#ending-modal 等）是专属演出样式，不在此列。
+   ========================================================================== */
+body:not(.ui-old) #history-modal.modal,
+body:not(.ui-old) #archive-modal.modal,
+body:not(.ui-old) #gallery-modal.modal {
+    background-color: rgba(29, 27, 25, 0.58);
+}
+body:not(.ui-old) #history-modal .modal-content,
+body:not(.ui-old) #archive-modal .modal-content,
+body:not(.ui-old) #gallery-modal .modal-content {
+    position: relative;
+    container-type: inline-size;          /* 内部字号用 cqw（参照纸宽） */
+    box-sizing: border-box;
+    display: flex; flex-direction: column;
+    width: min(90vw, 372px); max-width: 372px;
+    max-height: min(84vh, 740px);
+    margin: 0;
+    padding: 26px 22px 20px;
+    overflow: visible;                    /* 纸本身不滚，列表区自己滚 */
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.40 0 0 0 0 0.32 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        var(--p-paper);
+    border: none; border-radius: 0;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(47, 42, 38, 0.1);
+    color: var(--p-ink);
+    font-family: var(--p-font);
+    font-synthesis: none;
+    font-variant-numeric: lining-nums;
+    text-align: left;
+    transform: none;                      /* 用户规定：只有事件卡片倾斜，这几张纸一律摆正 */
+    animation: paper-in-flat 0.22s ease-out;
+}
+/* 入场：只上移 + 淡入，不转角度 */
+@keyframes paper-in-flat {
+    from { transform: translateY(12px); opacity: 0; }
+    to   { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body:not(.ui-old) #history-modal .modal-content,
+    body:not(.ui-old) #archive-modal .modal-content,
+    body:not(.ui-old) #gallery-modal .modal-content { animation: none; }
+}
+/* 标题：只靠字号与字距（不加英文眉题） */
+body:not(.ui-old) #history-modal h2,
+body:not(.ui-old) #archive-modal h2,
+body:not(.ui-old) #gallery-modal h2 {
+    flex: 0 0 auto;
+    margin: 0; padding: 0;
+    color: var(--p-ink);
+    font-family: inherit; font-weight: 400;
+    font-size: 7cqw; line-height: 1.2; letter-spacing: 0.14em;
+    text-align: left;
+}
+body:not(.ui-old) #history-modal h2::before,
+body:not(.ui-old) #archive-modal h2::before,
+body:not(.ui-old) #gallery-modal h2::before,
+body:not(.ui-old) #history-modal h2::after,
+body:not(.ui-old) #archive-modal h2::after,
+body:not(.ui-old) #gallery-modal h2::after { content: none; }
+/* 标题下：一道单细线（⚠ 用户规定：不做上粗下细的双横线） */
+body:not(.ui-old) #history-modal .season-intro-rule,
+body:not(.ui-old) #archive-modal .season-intro-rule,
+body:not(.ui-old) #gallery-modal .season-intro-rule {
+    flex: 0 0 auto;
+    width: auto; height: 0;
+    margin: 3.4cqw 0 1cqw;
+    background: none;
+    border: none;
+    border-top: 1px solid rgba(29, 27, 25, 0.55);
+}
+/* 列表区在纸内滚动（左右各留一点余量，滚动条挪到纸边） */
+body:not(.ui-old) #history-modal #history-list,
+body:not(.ui-old) #archive-modal #archive-slots,
+body:not(.ui-old) #gallery-modal #gallery-grid {
+    flex: 1 1 auto; min-height: 0;
+    margin: 0 -2.4cqw 0 -2cqw; padding: 0 2.4cqw 0 2cqw;
+    overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: #cfc4b0 transparent;
+}
+/* 关闭 = 红底主按钮（与赛程 / 积分榜同款） */
+body:not(.ui-old) #history-modal #close-history-modal,
+body:not(.ui-old) #archive-modal #close-archive-modal,
+body:not(.ui-old) #gallery-modal #close-gallery-modal {
+    flex: 0 0 auto;
+    display: block; align-self: center;
+    width: auto; min-width: 46%;
+    margin: 4.6cqw auto 0;
+    padding: 2.9cqw 8cqw;
+    background: var(--p-red);
+    border: none; border-radius: 1px;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+    color: #F4EEE3;
+    font-family: inherit; font-weight: 400;
+    font-size: 4cqw; line-height: 1.2; letter-spacing: 0.3em;
+    text-align: center;
+}
+body:not(.ui-old) #history-modal #close-history-modal:hover,
+body:not(.ui-old) #archive-modal #close-archive-modal:hover,
+body:not(.ui-old) #gallery-modal #close-gallery-modal:hover { background: var(--p-red); filter: brightness(1.12); }
+body:not(.ui-old) #history-modal #close-history-modal:active,
+body:not(.ui-old) #archive-modal #close-archive-modal:active,
+body:not(.ui-old) #gallery-modal #close-gallery-modal:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+
+/* ---------- 决策记录：会议纪要 ---------- */
+body:not(.ui-old) #history-modal #history-list {
+    display: block; gap: 0;
+    background: none;                     /* 用户规定：不要左侧竖条 / 竖线，两栏只靠留白和对齐区分 */
+}
+body:not(.ui-old) #history-modal .history-row {
+    display: grid; grid-template-columns: 15.6cqw 1fr; column-gap: 2cqw; row-gap: 0.8cqw;
+    padding: 2.8cqw 0.6cqw 2.8cqw 1.4cqw;
+    background: none;
+    border: none; border-radius: 0;
+    border-bottom: 1px solid rgba(47, 42, 38, 0.15);
+    color: var(--p-ink-2);
+    font-size: 3.8cqw; line-height: 1.55;
+}
+body:not(.ui-old) #history-modal .history-row-header { display: contents; }   /* 表头拆开：轮次进左栏，事件名进右栏 */
+body:not(.ui-old) #history-modal .history-round {
+    grid-column: 1; grid-row: 1 / span 3;
+    align-self: start;
+    padding-top: 0.55cqw;
+    color: var(--p-mute);
+    font-size: 3cqw; line-height: 1.35; letter-spacing: 0;
+    text-align: left;
+}
+body:not(.ui-old) #history-modal .history-event {
+    grid-column: 2; grid-row: 1;
+    color: var(--p-ink);
+    font-weight: 400;
+    font-size: 4.15cqw; line-height: 1.35; letter-spacing: 0.1em;
+}
+body:not(.ui-old) #history-modal .history-row:not(.history-row-special) .history-event { color: var(--p-red); }   /* 警戒议程 */
+body:not(.ui-old) #history-modal .history-option {
+    grid-column: 2;
+    color: var(--p-ink-2);
+    font-size: 3.8cqw; line-height: 1.6; letter-spacing: 0.02em;
+    text-align: justify;
+}
+body:not(.ui-old) #history-modal .history-effects {
+    grid-column: 2;
+    color: var(--p-mute);
+    font-size: 3.15cqw; line-height: 1.55; letter-spacing: 0.04em;
+    word-spacing: 0.5em;
+}
+body:not(.ui-old) #history-modal .history-eff-pos { color: var(--p-green); word-spacing: normal; }
+body:not(.ui-old) #history-modal .history-eff-neg { color: var(--p-red);   word-spacing: normal; }
+body:not(.ui-old) #history-modal .history-note-label { color: var(--p-mute); word-spacing: normal; }
+/* 空记录：一页空白横格，「暂无决策记录」用灰墨写在正中（2026-12-25 用户要求水平、垂直都居中）。
+   横格按 9cqw 一格平铺、从中线对齐（background-position 50%），正中那一格恰好装下这行字 */
+body:not(.ui-old) #history-modal #history-list:has(.history-empty) {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 54cqw;
+    background: linear-gradient(180deg, transparent calc(9cqw - 1px), rgba(47, 42, 38, 0.15) calc(9cqw - 1px)) 0 50% / 100% 9cqw repeat-y;
+}
+body:not(.ui-old) #history-modal .history-empty {
+    padding: 0 0 0 0.3em;                   /* 补上末字后的字距，让整行视觉居中 */
+    color: var(--p-mute);
+    font-size: 3.8cqw; line-height: 9cqw; letter-spacing: 0.3em;
+    text-align: center;
+}
+
+/* ---------- 游戏存档：三个牛皮纸卷宗 ---------- */
+body:not(.ui-old) #archive-modal #archive-slots {
+    display: flex; flex-direction: column; gap: 7.4cqw;
+    margin-bottom: 0;
+    padding-top: 7.6cqw; padding-bottom: 1.4cqw;   /* 顶上给第一枚标签页、底下给投影留位（滚动区会裁切） */
+    counter-reset: arch-slot;
+}
+body:not(.ui-old) #archive-modal .archive-slot {
+    --kraft: #E5D4AF;
+    position: relative;
+    display: flex; flex-direction: column; align-items: stretch; gap: 2.8cqw;
+    margin: 0;
+    padding: 3.4cqw 3.6cqw 3cqw;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.24 0 0 0 0 0.12 0 0 0 0.12 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        var(--kraft);
+    border: none; border-radius: 0 2px 2px 2px;
+    box-shadow: 0 1px 0 rgba(90, 66, 36, 0.28), 0 3px 6px rgba(60, 40, 15, 0.16);
+    color: #3E2E1A;
+    font-size: 3.6cqw;
+    counter-increment: arch-slot;
+}
+body:not(.ui-old) #archive-modal .archive-slot::before {      /* 标签页：梯形，写编号 */
+    content: "No." counter(arch-slot);
+    position: absolute; left: 0; top: -5cqw;
+    width: 21cqw; height: 5cqw;
+    box-sizing: border-box;
+    padding: 0 0 0 3.6cqw;
+    background: inherit;
+    border-radius: 0;
+    clip-path: polygon(0 100%, 0 30%, 1.6cqw 0, calc(100% - 2.4cqw) 0, 100% 100%);
+    color: #6B5232;
+    font-size: 2.8cqw; line-height: 5.4cqw; letter-spacing: 0.3em;
+}
+body:not(.ui-old) #archive-modal .archive-slot-info { text-align: left; color: #3E2E1A; line-height: 1.5; }
+body:not(.ui-old) #archive-modal .archive-slot-label {
+    color: #2E2213;
+    font-weight: 400;
+    font-size: 5cqw; line-height: 1.3; letter-spacing: 0.08em;
+}
+body:not(.ui-old) #archive-modal .archive-slot-detail { color: #4A3A26; font-size: 3.3cqw; letter-spacing: 0.06em; }
+body:not(.ui-old) #archive-modal .archive-slot-empty  { color: var(--p-mute); font-size: 3.4cqw; letter-spacing: 0.3em; margin-top: 0.6cqw; }
+/* 空槽：卷宗位空着，只剩虚线轮廓 */
+body:not(.ui-old) #archive-modal .archive-slot:has(.archive-slot-empty) {
+    background: none;
+    box-shadow: none;
+    outline: 1px dashed rgba(47, 42, 38, 0.36); outline-offset: -1px;
+}
+body:not(.ui-old) #archive-modal .archive-slot:has(.archive-slot-empty)::before {
+    background: rgba(47, 42, 38, 0.07);
+    color: var(--p-mute);
+}
+body:not(.ui-old) #archive-modal .archive-slot:has(.archive-slot-empty) .archive-slot-label { color: var(--p-mute); }
+/* 槽内按钮：细线方框小签 */
+body:not(.ui-old) #archive-modal .archive-slot-btns {
+    display: flex; align-items: center; justify-content: space-between; gap: 2cqw;
+    width: 100%;
+    padding-top: 2.6cqw;
+    border-top: 1px dashed rgba(90, 66, 36, 0.38);
+}
+body:not(.ui-old) #archive-modal .archive-slot:has(.archive-slot-empty) .archive-slot-btns { border-top-color: rgba(47, 42, 38, 0.22); }
+body:not(.ui-old) #archive-modal .archive-slot-btns-right { display: flex; flex-wrap: wrap; gap: 2cqw; }
+body:not(.ui-old) #archive-modal .archive-slot button {
+    padding: 1.5cqw 2.6cqw 1.5cqw calc(2.6cqw + 0.22em);   /* 左边多补一个字距，字距尾巴不让字偏左 */
+    background: rgba(251, 248, 241, 0.5);
+    border: 1px solid rgba(46, 34, 19, 0.7); border-radius: 0;
+    box-shadow: none;
+    color: #2E2213;
+    font-family: inherit; font-weight: 400;
+    font-size: 3.3cqw; line-height: 1.2; letter-spacing: 0.22em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.12s ease;
+}
+body:not(.ui-old) #archive-modal .archive-slot button:hover { background: var(--p-paper); }
+body:not(.ui-old) #archive-modal .archive-slot button:active { transform: translateY(1px); }
+body:not(.ui-old) #archive-modal .archive-slot .del-btn { border-color: rgba(194, 48, 42, 0.75); color: var(--p-red); }
+body:not(.ui-old) #archive-modal .archive-slot button:disabled {
+    opacity: 1;
+    background: none;
+    border-color: rgba(47, 42, 38, 0.22); border-style: dashed;
+    color: rgba(141, 131, 119, 0.7);
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* ---------- 结局图鉴：结局卡目录（第二版，2026-12-22） ----------
+   新界面全部结局开放（renderGallery 里 usesNewRules() 分支：不再有 ？？？ / 锁定，卡片类名 .open / .achieved），
+   每个结局 = 一张小索引卡（结局卡的浅色缩样：编号 / 短线 / 标题居中），已达成的卡右上角一颗金色五角星。
+   纸面用新闻纸色，卡片用白卡纸色，靠一层细边 + 浅投影分开；全部摆正，不倾斜。 */
+body:not(.ui-old) #gallery-modal .modal-content {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.40 0 0 0 0 0.32 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        var(--p-news);
+}
+body:not(.ui-old) #gallery-modal #gallery-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw;
+    margin-bottom: 0;
+    padding-top: 2.2cqw; padding-bottom: 2.2cqw;   /* 给卡片投影留位 */
+}
+body:not(.ui-old) #gallery-modal .gallery-card {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+    box-sizing: border-box;
+    min-height: 25cqw;
+    padding: 3.4cqw 3cqw 3.2cqw;
+    background: var(--p-paper);
+    border: 1px solid rgba(47, 42, 38, 0.16); border-radius: 1px;
+    box-shadow: 0 1px 2px rgba(60, 40, 15, 0.12);
+    opacity: 1;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+body:not(.ui-old) #gallery-modal .gallery-card:hover,
+body:not(.ui-old) #gallery-modal .gallery-card.achieved:hover {
+    background: var(--p-paper);
+    border-color: rgba(47, 42, 38, 0.42);
+    box-shadow: 0 2px 6px rgba(60, 40, 15, 0.18);
+}
+body:not(.ui-old) #gallery-modal .gallery-card:focus-visible { outline: 2px solid var(--p-red); outline-offset: 1px; }
+/* 编号：小字距；下面一道短细线（结局卡标题下那道短线的缩样） */
+body:not(.ui-old) #gallery-modal .gallery-card-no {
+    color: var(--p-mute);
+    font-size: 2.8cqw; line-height: 1; letter-spacing: 0.26em;
+    padding-left: 0.26em;                 /* 字距尾巴补回来，居中不偏 */
+}
+body:not(.ui-old) #gallery-modal .gallery-card-no::after {
+    content: "";
+    display: block;
+    width: 5cqw; height: 0;
+    margin: 2cqw auto 2.2cqw;
+    border-top: 1px solid rgba(47, 42, 38, 0.38);
+}
+body:not(.ui-old) #gallery-modal .gallery-card .gallery-card-title {
+    color: var(--p-ink);
+    font-weight: 400;
+    font-size: 4.5cqw; line-height: 1.3; letter-spacing: 0.1em;
+}
+body:not(.ui-old) #gallery-modal .gallery-card:hover .gallery-card-title { color: var(--p-red); }
+/* 已达成：右上角一颗金色五角星（用户 2026-12-23 指定金色星星，不要印章）——平涂金 + 深一档描边，不发光 */
+body:not(.ui-old) #gallery-modal .gallery-card.achieved::after {
+    content: "";
+    position: absolute; right: 2cqw; top: 2cqw;
+    width: 7cqw; height: 7cqw;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 3.5L24.6 15.2 37.1 15.6 27.3 23.4 30.7 35.5 20 28.6 9.3 35.5 12.7 23.4 2.9 15.6 15.4 15.2Z' fill='%23D9AE3E' stroke='%23A27D1E' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M20 3.5L24.6 15.2 37.1 15.6 27.3 23.4 20 20Z' fill='%23E9C866'/%3E%3C/svg%3E") center / contain no-repeat;
+    pointer-events: none;
+}
+
+/* ---------- 通用确认：一张小便条（盖在存档弹窗之上） ---------- */
+body:not(.ui-old) #confirm-modal.modal { background-color: rgba(29, 27, 25, 0.38); }
+body:not(.ui-old) #confirm-modal .modal-content {
+    position: relative;
+    container-type: inline-size;
+    box-sizing: border-box;
+    width: min(80vw, 300px); max-width: 300px;
+    margin: 0;
+    padding: 24px 20px 20px;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.40 0 0 0 0 0.32 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        var(--p-paper);
+    border: none; border-radius: 0;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(47, 42, 38, 0.1);
+    color: var(--p-ink);
+    font-family: var(--p-font);
+    font-synthesis: none;
+    text-align: center;
+    transform: none;
+    animation: paper-in-flat 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) { body:not(.ui-old) #confirm-modal .modal-content { animation: none; } }
+body:not(.ui-old) #confirm-modal #confirm-text {
+    margin: 0 0 5.4cqw; padding: 0 0 4.6cqw;
+    border-bottom: 1px solid var(--p-rule);
+    color: var(--p-ink);
+    font-family: inherit;
+    font-size: 5.2cqw; line-height: 1.6; letter-spacing: 0.08em;
+}
+body:not(.ui-old) #confirm-modal .confirm-btns { display: flex; gap: 3.4cqw; justify-content: center; }
+body:not(.ui-old) #confirm-modal .confirm-btns button {
+    flex: 1 1 0; max-width: none;
+    padding: 3.2cqw 0 3.2cqw 0.3em;
+    border-radius: 1px;
+    font-family: inherit; font-weight: 400;
+    font-size: 4.6cqw; line-height: 1.2; letter-spacing: 0.3em;
+    cursor: pointer;
+}
+body:not(.ui-old) #confirm-modal #confirm-cancel {
+    background: transparent;
+    border: 1px solid rgba(47, 42, 38, 0.45);
+    color: var(--p-ink-2);
+}
+body:not(.ui-old) #confirm-modal #confirm-cancel:hover { background: rgba(47, 42, 38, 0.05); border-color: var(--p-ink-2); color: var(--p-ink); }
+body:not(.ui-old) #confirm-modal #confirm-ok {
+    background: var(--p-red);
+    border: 1px solid var(--p-red);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+    color: #F4EEE3;
+}
+body:not(.ui-old) #confirm-modal #confirm-ok:hover { background: var(--p-red); border-color: var(--p-red); filter: brightness(1.12); }
+body:not(.ui-old) #confirm-modal #confirm-ok:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+/* ⑧ 结束 */
+
+/* ==========================================================================
+   ⑩ 转会窗 · 纸件（2026-12-25 第一版；#transfer-market-modal，src/transfer-system.js 的
+      openTransferMarket / renderTransferMarket / tmRenderBuyCard / renderSignNego）
+   ---------------------------------------------------------------------------
+   做成一页「转会名单」：与 ⑦ 赛程 / 积分榜同一张纸（var(--p-paper) + 同款噪点纸纹），墨色衬线印刷字，纸摆正、入场只下落淡入。
+     · 表头：去掉绿色圆形图标；眉题（转会市场 · 第N赛季 / 球员签约谈判）灰墨小字，标题衬线大字；
+       右侧「剩余预算 / 引援名额 / 当前成交价」= 灰墨小标签 + 红色数字的纸质读数（不用白色圆角 chip）；表头下一道单细线。
+     · 分区标题（↑ 可签入球员 / ↓ 可出售套现）：灰墨小字 + 向右延伸的一道细线。
+     · 球员 = 名单里的一行（单栏，细点线分行，不用白色圆角卡）：名字 + 标签 / 描述 / 数值（一行排开）+ 右侧签约小签。
+       标签 = 细框小方签：潜力股 / 即战力 墨色，高风险 / 回归 / 首发 红色，欧冠 = 墨底反白；数值正绿负红（同赛程胜负色）。
+     · 按钮：主按钮统一红色实心（「关闭转会窗，继续赛季」原版红底；「立刻签约」2026-12-25 用户拍板由黑改红，与续约谈判「确认」、「开始比赛」同色）；
+       意向签约 / 继续谈判 / 回到转会窗 / 谈判选项 = 墨色细线框，出售 = 红色细线框、翻页 ‹ › = 红字（原版红）；
+       已签下 / 已出售 / 名额已满 / 预算不足 / 不可用选项 = 灰墨（#9a9086），已签下的整行转灰（行里的正绿负红、红签只淡化不转灰）。
+   ⚠ 用户原则（2026-12-25）：原版标红的地方纸件版一律保持红色（读数数字、负数、红签、出售、翻页箭头、关闭按钮、达标线）。
+     · 意向条 = 纸质刻度条：墨线框 + 每 10 一道淡刻度；未达标 = 墨色斜排线填充，达标 = 实心墨；达标线 = 一道红色细竖线。
+   ⚠ 用户规定：不倾斜；不要上粗下细双线；不加英文眉题；不要左侧竖条；不用红笔圈；不用浮起色块；文字一律原样。
+   ⚠ 类名撞车：终端「球员档案」也用 .tm-player-name / .tm-sell-btn / .tm-tag(s)，所以本节每条规则都带
+     body:not(.ui-old) #transfer-market-modal 前缀；DOM / 文案 / JS 不动，旧界面外观不变。
+   ⚠ 别在这里给 #tm-market-view / #tm-sign-view 写 display（ID 规则会压掉 .hidden，两视图会叠在一起）。
+   ========================================================================== */
+body:not(.ui-old) #transfer-market-modal.modal {
+    background-color: rgba(29, 27, 25, 0.58);
+}
+body:not(.ui-old) #transfer-market-modal .modal-content.tm-panel {
+    container-type: inline-size;          /* 内部字号用 cqw（参照纸宽） */
+    box-sizing: border-box;
+    background:                           /* 与 #schedule-modal / #standings-modal 完全相同的纸色 + 噪点纸纹 */
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.40 0 0 0 0 0.32 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        var(--p-paper);
+    border: none; border-radius: 0;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(47, 42, 38, 0.1);
+    color: var(--p-ink);
+    font-family: var(--p-font);
+    font-synthesis: none;
+    font-variant-numeric: lining-nums;
+    transform: none;                      /* ⚠ 不倾斜 */
+    animation: sched-table-in 0.22s ease-out;   /* 与赛程 / 积分榜同一个入场（只下落淡入） */
+}
+@media (prefers-reduced-motion: reduce) {
+    body:not(.ui-old) #transfer-market-modal .modal-content.tm-panel { animation: none; }
+}
+body:not(.ui-old) #transfer-market-modal button {
+    font-family: inherit;
+    font-variant-numeric: lining-nums;    /* button 不继承，否则数字变成小号旧式数字 */
+    font-synthesis: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- 表头：眉题 + 标题，右侧纸质读数；下面一道单细线 ---------- */
+body:not(.ui-old) #transfer-market-modal .tm-header {
+    align-items: flex-end;
+    gap: 2cqw 3cqw;
+    padding: 6cqw 5.6cqw 3cqw;
+    background: none;
+    border-bottom: 1px solid rgba(29, 27, 25, 0.62);
+}
+body:not(.ui-old) #transfer-market-modal .tm-header-left { gap: 0; min-width: 0; }
+body:not(.ui-old) #transfer-market-modal .tm-icon { display: none; }
+body:not(.ui-old) #transfer-market-modal .tm-season-label {
+    margin: 0 0 1.2cqw;
+    color: var(--p-mute);
+    font-weight: 400;
+    font-size: 3.1cqw; line-height: 1.2; letter-spacing: 0.22em;
+    text-transform: none;
+}
+body:not(.ui-old) #transfer-market-modal .tm-window-title {
+    color: var(--p-ink);
+    font-weight: 400;
+    font-size: 6.2cqw; line-height: 1.2; letter-spacing: 0.12em;
+}
+/* 读数（2026-12-25 改）：加了「周薪总额 a → b」后三项挤在标题右侧 / 换行后堆在右下角 →
+   固定另起一整行，三栏网格、左对齐，栏间一道竖细线（单线，非双线）；402 / 360 宽都按 cqw 等比缩放 */
+body:not(.ui-old) #transfer-market-modal .tm-header-right {
+    flex: 1 1 100%;
+    display: grid; grid-template-columns: auto auto 1fr;
+    gap: 0; align-items: end;
+    margin: 1.6cqw 0 0;
+    padding-top: 2.4cqw;
+    border-top: 1px dotted rgba(38, 34, 30, 0.34);
+}
+body:not(.ui-old) #transfer-market-modal .tm-stat-chip {
+    min-width: 0;
+    padding: 0 4.2cqw;
+    background: none;
+    border: none; border-radius: 0;
+    text-align: left;
+}
+body:not(.ui-old) #transfer-market-modal .tm-stat-chip:first-child { padding-left: 0; }
+body:not(.ui-old) #transfer-market-modal .tm-stat-chip + .tm-stat-chip { border-left: 1px solid rgba(38, 34, 30, 0.22); }
+body:not(.ui-old) #transfer-market-modal .tm-chip-label {
+    margin: 0 0 0.8cqw;
+    color: var(--p-mute);
+    font-size: 2.9cqw; line-height: 1.2; letter-spacing: 0.16em;
+}
+body:not(.ui-old) #transfer-market-modal .tm-chip-value {
+    color: var(--p-red);                  /* 原版读数数字就是红色（剩余预算 / 引援名额 / 当前成交价），保留 */
+    font-weight: 700;                     /* 只有数字吃到 700（中文「万」仍是 400） */
+    font-size: 4.9cqw; line-height: 1.1; letter-spacing: 0.02em;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ---------- 中段：纸内滚动（滚动条挪到纸边） ---------- */
+body:not(.ui-old) #transfer-market-modal #tm-market-scroll,
+body:not(.ui-old) #transfer-market-modal .sn-body {
+    padding: 0 5.6cqw 3cqw;
+    overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: #cfc4b0 transparent;
+}
+body:not(.ui-old) #transfer-market-modal .sn-body { padding-top: 4.4cqw; }
+
+/* 分区标题：灰墨小字 + 向右延伸的一道细线 */
+body:not(.ui-old) #transfer-market-modal .tm-section-title {
+    gap: 1.4cqw;
+    padding: 4.6cqw 0 1.4cqw;
+    border: none;
+    color: var(--p-mute);
+    font-size: 3.1cqw; line-height: 1.2; letter-spacing: 0.26em;
+}
+body:not(.ui-old) #transfer-market-modal .tm-section-title svg { width: 2.8cqw; height: 2.8cqw; flex: none; }
+body:not(.ui-old) #transfer-market-modal .tm-section-title::after {
+    content: "";
+    flex: 1 1 auto;
+    margin-left: 1.6cqw;
+    border-top: 1px solid var(--p-rule);
+}
+
+/* ---------- 球员名单：单栏，一人一行，细点线分行 ---------- */
+body:not(.ui-old) #transfer-market-modal .tm-players-grid {
+    display: block;
+    padding: 0;
+}
+body:not(.ui-old) #transfer-market-modal .tm-player-card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 1.4cqw 3cqw;
+    min-height: 31cqw;                    /* 与占位行同高 → 翻页时纸面高度不跳 */
+    padding: 3cqw 0.4cqw 3.2cqw;
+    background: none;
+    border: none; border-radius: 0;
+    border-bottom: 1px dotted rgba(38, 34, 30, 0.42);
+    opacity: 1;
+}
+body:not(.ui-old) #transfer-market-modal .tm-player-card.tm-card-empty { visibility: hidden; border-bottom-color: transparent; }
+body:not(.ui-old) #transfer-market-modal .tm-card-header {
+    grid-column: 1 / -1;
+    align-items: baseline;
+    gap: 2cqw;
+}
+body:not(.ui-old) #transfer-market-modal .tm-player-name {
+    color: var(--p-ink);
+    font-weight: 400;
+    font-size: 4.4cqw; line-height: 1.3; letter-spacing: 0.08em;
+}
+body:not(.ui-old) #transfer-market-modal .tm-tags { gap: 1.2cqw; align-items: center; }
+/* 标签：细框小方签（不要彩色胶囊）；墨 = 潜力股 / 即战力，红 = 高风险 / 回归 / 首发，欧冠 = 墨底反白 */
+body:not(.ui-old) #transfer-market-modal .tm-tag {
+    margin: 0;
+    padding: 0.35cqw 1.2cqw 0.35cqw 1.5cqw;
+    background: transparent;
+    border: 1px solid currentColor; border-radius: 0;
+    color: var(--p-ink-2);
+    font-weight: 400;
+    font-size: 2.8cqw; line-height: 1.25; letter-spacing: 0.14em;
+}
+body:not(.ui-old) #transfer-market-modal .tm-tag-risk,
+body:not(.ui-old) #transfer-market-modal .tm-tag-return,
+body:not(.ui-old) #transfer-market-modal .tm-tag-starter { color: var(--p-red); }
+body:not(.ui-old) #transfer-market-modal .tm-tag-ucl { background: var(--p-ink); border-color: var(--p-ink); color: var(--p-paper); }
+body:not(.ui-old) #transfer-market-modal .tm-card-desc {
+    grid-column: 1 / -1;
+    color: var(--p-ink-2);
+    font-size: 3.35cqw; line-height: 1.55; letter-spacing: 0.02em;
+}
+/* 数值：一行排开（放不下就折行），正绿负红 */
+body:not(.ui-old) #transfer-market-modal .tm-card-stats {
+    flex-direction: row; flex-wrap: wrap;
+    gap: 0.4cqw 3.6cqw;
+    margin-top: 0.6cqw;
+    color: var(--p-mute);
+    font-size: 3.25cqw; line-height: 1.45; letter-spacing: 0.02em;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+body:not(.ui-old) #transfer-market-modal .tm-card-stats > div { white-space: nowrap; }
+body:not(.ui-old) #transfer-market-modal .tm-card-stats > div:last-child { color: var(--p-ink); }   /* 身价 */
+body:not(.ui-old) #transfer-market-modal .tm-stat-pos { color: var(--p-green); font-weight: 700; }
+body:not(.ui-old) #transfer-market-modal .tm-stat-neg { color: var(--p-red); font-weight: 700; }
+/* 行右下：签约小签（细线框；悬停填墨） */
+body:not(.ui-old) #transfer-market-modal .tm-sign-btn {
+    width: auto;
+    margin: 0;
+    padding: 1.5cqw 3.4cqw 1.5cqw 3.8cqw;
+    background: transparent;
+    border: 1px solid var(--p-ink); border-radius: 0;
+    color: var(--p-ink);
+    font-size: 3.3cqw; line-height: 1.3; letter-spacing: 0.2em;
+    white-space: nowrap;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+body:not(.ui-old) #transfer-market-modal .tm-sign-btn:hover:not(:disabled) { background: var(--p-ink); color: var(--p-paper); }
+body:not(.ui-old) #transfer-market-modal .tm-sign-btn:active:not(:disabled) { transform: translateY(1px); }
+body:not(.ui-old) #transfer-market-modal .tm-sign-btn:disabled,
+body:not(.ui-old) #transfer-market-modal .tm-sign-btn:disabled:hover {
+    background: transparent;
+    border: 1px dashed rgba(154, 144, 134, 0.7);
+    color: #9a9086;
+    cursor: default;
+}
+/* 已签下：整行转灰墨（同赛程已赛行），按钮只剩字；正绿负红与红签不转灰、只淡化（原版整卡 0.75 透明，红字仍是红） */
+body:not(.ui-old) #transfer-market-modal .tm-player-card.tm-bought,
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-player-name,
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-card-desc,
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-card-stats,
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-card-stats > div,
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-tag { color: #9a9086; }
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-stat-pos,
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-stat-neg,
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-tag-risk,
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-tag-return,
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-tag-starter { opacity: 0.6; }
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-tag-risk,
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-tag-return,
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-tag-starter { color: var(--p-red); }
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-tag-ucl { background: #9a9086; border-color: #9a9086; color: var(--p-paper); }
+body:not(.ui-old) #transfer-market-modal .tm-bought .tm-sign-btn:disabled { border-color: transparent; padding-right: 0; letter-spacing: 0.3em; }
+
+/* 翻页：‹ 1 / 2 › */
+body:not(.ui-old) #transfer-market-modal .tm-pagination { gap: 2.4cqw; padding: 2.4cqw 0 0; }
+body:not(.ui-old) #transfer-market-modal .tm-page-btn {
+    width: 6.6cqw; height: 6.6cqw;
+    background: transparent;
+    border: 1px solid rgba(47, 42, 38, 0.45); border-radius: 0;
+    color: var(--p-red);                  /* 原版箭头是红字 */
+    font-size: 4.6cqw; line-height: 1;
+}
+body:not(.ui-old) #transfer-market-modal .tm-page-btn:hover:not(:disabled) { background: rgba(47, 42, 38, 0.05); border-color: var(--p-red); color: var(--p-red); }
+body:not(.ui-old) #transfer-market-modal .tm-page-btn:disabled,
+body:not(.ui-old) #transfer-market-modal .tm-page-btn:disabled:hover { background: transparent; border-color: rgba(47, 42, 38, 0.16); color: #cfc6b8; }
+body:not(.ui-old) #transfer-market-modal .tm-page-indicator {
+    min-width: 9cqw;
+    color: var(--p-ink-2);
+    font-size: 3.4cqw; letter-spacing: 0.12em;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ---------- 出售：同样一人一行 ---------- */
+body:not(.ui-old) #transfer-market-modal .tm-sell-players { gap: 0; padding: 0; }
+body:not(.ui-old) #transfer-market-modal .tm-sell-row {
+    gap: 3cqw;
+    padding: 2.8cqw 0.4cqw;
+    background: none;
+    border: none; border-radius: 0;
+    border-bottom: 1px dotted rgba(38, 34, 30, 0.42);
+    opacity: 1;
+}
+body:not(.ui-old) #transfer-market-modal .tm-sell-row:last-child { border-bottom: none; }
+body:not(.ui-old) #transfer-market-modal .tm-sell-name {
+    color: var(--p-ink);
+    font-weight: 400;
+    font-size: 4.2cqw; line-height: 1.3; letter-spacing: 0.08em;
+}
+body:not(.ui-old) #transfer-market-modal .tm-sell-effect {
+    margin-top: 0.6cqw;
+    color: var(--p-mute);
+    font-size: 3.2cqw; line-height: 1.4;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+body:not(.ui-old) #transfer-market-modal .tm-sell-btn {   /* 原版「出售」= 红字红框，保留红色 */
+    padding: 1.5cqw 3.4cqw 1.5cqw 3.8cqw;
+    background: transparent;
+    border: 1px solid var(--p-red); border-radius: 0;
+    color: var(--p-red);
+    font-weight: 400;
+    font-size: 3.3cqw; line-height: 1.3; letter-spacing: 0.2em;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+body:not(.ui-old) #transfer-market-modal .tm-sell-btn:hover:not(:disabled) { background: var(--p-red); color: var(--p-paper); }
+body:not(.ui-old) #transfer-market-modal .tm-sell-btn:active:not(:disabled) { transform: translateY(1px); }
+body:not(.ui-old) #transfer-market-modal .tm-sell-row.tm-sold .tm-sell-name,
+body:not(.ui-old) #transfer-market-modal .tm-sell-row.tm-sold .tm-sell-effect { color: #9a9086; }
+body:not(.ui-old) #transfer-market-modal .tm-sell-btn:disabled,
+body:not(.ui-old) #transfer-market-modal .tm-sell-btn:disabled:hover {
+    padding-right: 0;
+    background: transparent;
+    border-color: transparent;
+    color: #9a9086;
+    letter-spacing: 0.3em;
+    cursor: default;
+}
+
+/* ---------- 底栏：单细线；左读数，右红色实心主按钮 ---------- */
+body:not(.ui-old) #transfer-market-modal .tm-footer,
+body:not(.ui-old) #transfer-market-modal .sn-footer {
+    gap: 3cqw;
+    padding: 3.4cqw 5.6cqw 4.8cqw;
+    background: none;
+    border-top: 1px solid rgba(29, 27, 25, 0.62);
+}
+body:not(.ui-old) #transfer-market-modal .tm-strength-info {
+    color: var(--p-mute);
+    font-size: 3.4cqw; letter-spacing: 0.06em;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+body:not(.ui-old) #transfer-market-modal #tm-strength-before { color: var(--p-ink-2); }
+body:not(.ui-old) #transfer-market-modal .tm-arrow { margin: 0 0.2em; color: var(--p-mute); font-weight: 400; }
+body:not(.ui-old) #transfer-market-modal #tm-strength-after { color: var(--p-green); font-weight: 700; }   /* 原版绿色 */
+/* 主按钮：红色实心（2026-12-25 用户拍板统一：「关闭转会窗，继续赛季」「立刻签约」与续约谈判「确认」、主界面「开始比赛」同色）；
+   悬停统一 brightness(1.12)，按下下沉 1px；禁用 = 灰墨虚线框（见下文 .sn-sign-btn:disabled） */
+body:not(.ui-old) #transfer-market-modal #tm-close-btn,
+body:not(.ui-old) #transfer-market-modal .sn-sign-btn {
+    padding: 2.6cqw 4.4cqw 2.6cqw 4.8cqw;
+    background: var(--p-red);
+    border: none; border-radius: 1px;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+    color: var(--p-paper);
+    font-weight: 400;
+    font-size: 3.6cqw; line-height: 1.25; letter-spacing: 0.16em;
+    transition: filter 0.12s ease, transform 0.12s ease;
+}
+body:not(.ui-old) #transfer-market-modal #tm-close-btn:hover,
+body:not(.ui-old) #transfer-market-modal .sn-sign-btn:hover:not(:disabled) { background: var(--p-red); color: var(--p-paper); filter: brightness(1.12); }
+body:not(.ui-old) #transfer-market-modal #tm-close-btn:active,
+body:not(.ui-old) #transfer-market-modal .sn-sign-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+
+/* ---------- 签约谈判视图（同一套部件） ---------- */
+body:not(.ui-old) #transfer-market-modal .sn-card {
+    gap: 2.2cqw;
+    padding: 0;
+    background: none;
+    border: none; border-radius: 0;
+}
+body:not(.ui-old) #transfer-market-modal .sn-card .tm-player-name { font-size: 5.4cqw; letter-spacing: 0.1em; }
+body:not(.ui-old) #transfer-market-modal .sn-card .tm-card-desc { font-size: 3.6cqw; line-height: 1.6; }
+body:not(.ui-old) #transfer-market-modal .sn-card .tm-card-stats {
+    flex: none;
+    margin-top: 0;
+    padding: 2cqw 0 0;
+    border-top: 1px dotted rgba(38, 34, 30, 0.42);
+    font-size: 3.5cqw;
+}
+/* 意向条：纸质刻度条（墨线框 + 每 10 一道淡刻度；未达标墨色斜排线，达标实心墨；达标线红色细竖线） */
+body:not(.ui-old) #transfer-market-modal .tm-intent { gap: 1.6cqw; margin-top: 2.2cqw; }
+body:not(.ui-old) #transfer-market-modal .tm-intent-bar {
+    height: 2.6cqw;
+    overflow: visible;                    /* 达标线上下各伸出一点 */
+    background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(47, 42, 38, 0.2) calc(10% - 1px) 10%);
+    border: 1px solid var(--p-ink); border-radius: 0;
+}
+body:not(.ui-old) #transfer-market-modal .tm-intent-fill {
+    border-radius: 0;
+    background: repeating-linear-gradient(-55deg, var(--p-ink-2) 0 1.4px, transparent 1.4px 4px);
+}
+body:not(.ui-old) #transfer-market-modal .tm-intent-fill.tm-intent-ok { background: var(--p-ink); }
+body:not(.ui-old) #transfer-market-modal .tm-intent-th {
+    top: -1.4cqw; bottom: -1.4cqw;
+    width: 1.5px; height: auto;
+    margin-left: -0.75px;
+    background: var(--p-red);
+}
+body:not(.ui-old) #transfer-market-modal .tm-intent-label,
+body:not(.ui-old) #transfer-market-modal .sn-card .tm-intent-label {
+    color: var(--p-mute);
+    font-size: 3.2cqw; line-height: 1.4; letter-spacing: 0.04em;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+/* 谈判选项：细线方框小签（与 ⑩-2 续约谈判选项同款） */
+body:not(.ui-old) #transfer-market-modal .tm-neg-opts { gap: 1.5cqw; margin-top: 2.2cqw; }
+body:not(.ui-old) #transfer-market-modal .tm-neg-btn {
+    gap: 0.3cqw;
+    padding: 1.7cqw 3.2cqw;
+    background: transparent;
+    border: 1px solid rgba(47, 42, 38, 0.45); border-radius: 0;
+    color: var(--p-ink);
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+body:not(.ui-old) #transfer-market-modal .tm-neg-name { font-weight: 400; font-size: 3.7cqw; line-height: 1.35; letter-spacing: 0.04em; }
+body:not(.ui-old) #transfer-market-modal .tm-neg-sub { color: var(--p-mute); font-size: 3.2cqw; line-height: 1.4; }
+body:not(.ui-old) #transfer-market-modal .tm-neg-btn:hover:not(:disabled) { background: rgba(47, 42, 38, 0.05); border-color: var(--p-ink); color: var(--p-ink); }
+body:not(.ui-old) #transfer-market-modal .tm-neg-btn:active:not(:disabled) { transform: translateY(1px); }
+body:not(.ui-old) #transfer-market-modal .tm-neg-btn:disabled,
+body:not(.ui-old) #transfer-market-modal .tm-neg-btn:disabled:hover {
+    background: transparent;
+    border: 1px dashed rgba(154, 144, 134, 0.55);
+    color: #9a9086;
+    cursor: default;
+}
+body:not(.ui-old) #transfer-market-modal .tm-neg-btn:disabled .tm-neg-sub { color: #b5ada2; }
+/* 底栏：回到转会窗 = 细线框，立刻签约 = 红色实心（样式见上方主按钮）；未达标 = 灰墨虚线框 */
+body:not(.ui-old) #transfer-market-modal .sn-back-btn {
+    padding: 2.6cqw 0;
+    background: transparent;
+    border: 1px solid var(--p-ink); border-radius: 1px;
+    color: var(--p-ink);
+    font-size: 3.6cqw; line-height: 1.25; letter-spacing: 0.16em;
+    transition: background 0.12s ease;
+}
+body:not(.ui-old) #transfer-market-modal .sn-back-btn:hover { background: rgba(47, 42, 38, 0.06); color: var(--p-ink); }
+body:not(.ui-old) #transfer-market-modal .sn-back-btn:active { transform: translateY(1px); }
+body:not(.ui-old) #transfer-market-modal .sn-sign-btn { padding-left: 0; padding-right: 0; letter-spacing: 0.3em; }
+body:not(.ui-old) #transfer-market-modal .sn-sign-btn:disabled,
+body:not(.ui-old) #transfer-market-modal .sn-sign-btn:disabled:hover {
+    background: transparent;
+    border: 1px dashed rgba(154, 144, 134, 0.7);
+    box-shadow: none;
+    color: #9a9086;
+    filter: none;
+    cursor: default;
+}
+
+/* ---------- 球员工资（新界面，2026-12-25）：表头「周薪总额 a → b」、卡片「周薪」一行、挂牌状态 ---------- */
+#tm-wage-chip.hidden { display: none; }   /* .tm-stat-chip 自带 display:flex，会压掉通用 .hidden */
+body:not(.ui-old) #transfer-market-modal #tm-wage { white-space: nowrap; }
+body:not(.ui-old) #transfer-market-modal .tm-card-stats .tm-wage-line { color: var(--p-ink-2); }
+body:not(.ui-old) #transfer-market-modal .tm-sale-note {        /* 本窗刚生效的挂牌：红墨小字 + 点线 */
+    margin: 0 0 0.4cqw;
+    padding: 2.2cqw 0.4cqw;
+    border-bottom: 1px dotted rgba(38, 34, 30, 0.42);
+    color: var(--p-red);
+    font-size: 3.1cqw; line-height: 1.45; letter-spacing: 0.04em;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+body:not(.ui-old) #transfer-market-modal .tm-listed-row .tm-sell-effect { color: var(--p-red); }   /* 已挂牌：说明转红，按钮同「已出售」只剩灰字 */
+/* ⑩ 结束 */
+
+/* ==========================================================================
+   ⑩-2 续约谈判 · 纸件（2026-12-25 第一版；#negotiation-modal，src/transfer-system.js 的
+        openNegotiation / renderNegotiation / showNegFeedback / openDonnaNego / renderDonnaNego / settleDonnaNego）
+   ---------------------------------------------------------------------------
+   与 ⑩ 转会窗同一套纸件：同一张纸 + 噪点纸纹、墨色衬线字、摆正、入场只下落淡入。
+     · 纸的顶边保留原版那道红色边线（单线，不是双线）。
+     · 表头 = 转会窗同款：隐藏红色圆形图标；「续约谈判 · 第N赛季」灰墨小字眉题，副标题做衬线标题，右侧「回合 1 / 4」纸质读数；下面一道单细线。
+     · 经纪人发言 = 纸上的引文段落：不铺淡粉底，左边一枚红色大引号（原版引号偏红，保留红），正文墨色。
+     · 意向条 = 纸质刻度条：墨线框 + 每 10 一道淡刻度，40 / 70 两道分区线加深；谈崩区红色细排线、续约区绿色细排线（网屏，不是色块）；
+       当前意向 = 红色三角 + 一道红色细竖线；下方三区标注各自居中在区间下：谈崩红、拉锯墨、续约绿；意向数字「62 / 100」= 原版橙色 #c2722a。
+     · 上一轮变化：正绿负红（原版）；剩余预算 = 引线读数，数字红色（原版红）；待结算 = 灰墨小字，不铺底。
+     · 选项 = 细线方框（与转会窗谈判选项同款）：左边动作 + 灰墨台词，右边纸质小方签竖排（预算 / 意向；负 = 红，正 = 绿，其余墨）。
+     · 结算页：标题红字（原版红），正文墨色；「确认」= 红色实心（原版红底）。
+   ⚠ 用户规定：不倾斜；不要上粗下细双线；不加英文眉题；不要左侧竖条；不用红笔圈；不用浮起色块；文字一律原样；原版标红的地方保持红。
+   DOM / 文案 / JS 不动；作用域 body:not(.ui-old) #negotiation-modal，旧界面外观不变。
+   ========================================================================== */
+body:not(.ui-old) #negotiation-modal.modal {
+    background-color: rgba(29, 27, 25, 0.58);
+}
+body:not(.ui-old) #negotiation-modal .modal-content.neg-panel {
+    container-type: inline-size;          /* 内部字号用 cqw（参照纸宽） */
+    box-sizing: border-box;
+    width: min(94vw, 386px); max-width: 386px;
+    max-height: min(92vh, 820px);
+    margin: 0;
+    padding: 5.4cqw 5.4cqw 5cqw;
+    overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: #cfc4b0 transparent;
+    background:                           /* 与 ⑩ 转会窗完全相同的纸色 + 噪点纸纹 */
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.40 0 0 0 0 0.32 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        var(--p-paper);
+    border: none; border-top: 3px solid var(--p-red); border-radius: 0;   /* 原版顶边红线，保留 */
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(47, 42, 38, 0.1);
+    color: var(--p-ink);
+    font-family: var(--p-font);
+    font-synthesis: none;
+    font-variant-numeric: lining-nums;
+    text-align: left;
+    transform: none;                      /* ⚠ 不倾斜 */
+    animation: sched-table-in 0.22s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    body:not(.ui-old) #negotiation-modal .modal-content.neg-panel { animation: none; }
+}
+body:not(.ui-old) #negotiation-modal button {
+    font-family: inherit;
+    font-variant-numeric: lining-nums;
+    font-synthesis: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- 表头 ---------- */
+body:not(.ui-old) #negotiation-modal .neg-header {
+    align-items: flex-end;
+    gap: 3cqw;
+    margin: 0 0 3.6cqw; padding: 0 0 2.8cqw;
+    border-bottom: 1px solid rgba(29, 27, 25, 0.62);
+}
+body:not(.ui-old) #negotiation-modal .neg-icon { display: none; }
+body:not(.ui-old) #negotiation-modal .neg-title {
+    margin: 0 0 1.2cqw;
+    color: var(--p-mute);
+    font-weight: 400;
+    font-size: 3.1cqw; line-height: 1.2; letter-spacing: 0.22em;
+}
+body:not(.ui-old) #negotiation-modal .neg-subtitle {
+    color: var(--p-ink);
+    font-weight: 400;
+    font-size: 5.4cqw; line-height: 1.25; letter-spacing: 0.08em;
+}
+body:not(.ui-old) #negotiation-modal .neg-round {
+    align-self: flex-end;
+    padding: 0 0 0.4cqw;
+    color: var(--p-ink-2);
+    font-size: 3.4cqw; line-height: 1.2; letter-spacing: 0.12em;
+    white-space: nowrap;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ---------- 经纪人发言：纸上的引文段落 ---------- */
+body:not(.ui-old) #negotiation-modal .neg-agent-box {
+    gap: 2cqw;
+    margin: 0 0 3.6cqw; padding: 0;
+    background: none; border-radius: 0;
+}
+body:not(.ui-old) #negotiation-modal .neg-quote {
+    margin-top: -0.6cqw;
+    color: var(--p-red);
+    font-family: inherit; font-weight: 700;
+    font-size: 9cqw; line-height: 1;
+}
+body:not(.ui-old) #negotiation-modal .neg-agent {
+    color: var(--p-ink-2);
+    font-size: 3.85cqw; line-height: 1.65; letter-spacing: 0.02em;
+}
+
+/* ---------- 意向条：纸质刻度条（三区用分区线 + 细排线 + 区间标注表达） ---------- */
+body:not(.ui-old) #negotiation-modal .neg-bar-area { margin: 0; }
+body:not(.ui-old) #negotiation-modal .neg-bar-top { margin: 0 0 2.6cqw; }
+body:not(.ui-old) #negotiation-modal .neg-bar-label {
+    color: var(--p-mute);
+    font-size: 3.2cqw; letter-spacing: 0.2em;
+}
+body:not(.ui-old) #negotiation-modal .neg-value {
+    color: #c2722a;                       /* 原版橙色（2026-12-25 用户要求改回），字重不变 */
+    font-weight: 700;
+    font-size: 4.4cqw; letter-spacing: 0.04em;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+body:not(.ui-old) #negotiation-modal .neg-bar {
+    height: 2.8cqw;
+    border: 1px solid var(--p-ink); border-radius: 0;
+    box-shadow: none;
+    background:
+        /* 40 / 70 两道分区线 */
+        linear-gradient(90deg, transparent calc(40% - 0.5px), var(--p-ink) calc(40% - 0.5px) calc(40% + 0.5px), transparent calc(40% + 0.5px)),
+        linear-gradient(90deg, transparent calc(70% - 0.5px), var(--p-ink) calc(70% - 0.5px) calc(70% + 0.5px), transparent calc(70% + 0.5px)),
+        /* 每 10 一道淡刻度 */
+        repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(47, 42, 38, 0.18) calc(10% - 1px) 10%),
+        /* 谈崩区红色细排线 / 续约区绿色细排线（网屏，不是色块） */
+        repeating-linear-gradient(-55deg, rgba(194, 48, 42, 0.42) 0 1px, transparent 1px 3.5px) 0 0 / 40% 100% no-repeat,
+        repeating-linear-gradient(-55deg, rgba(47, 110, 46, 0.45) 0 1px, transparent 1px 3.5px) 100% 0 / 30% 100% no-repeat;
+}
+body:not(.ui-old) #negotiation-modal .neg-marker {
+    top: -2.4cqw;
+    border-left-width: 1.4cqw; border-right-width: 1.4cqw;
+    border-top: 2cqw solid var(--p-red);  /* 原版暗红三角，保留红 */
+}
+body:not(.ui-old) #negotiation-modal .neg-marker::after {   /* 三角下接一道红色细竖线，穿过刻度条 */
+    content: "";
+    position: absolute; left: -0.75px; top: 0;
+    width: 1.5px; height: 4.4cqw;
+    background: var(--p-red);
+}
+body:not(.ui-old) #negotiation-modal .neg-bar-labels {
+    display: grid; grid-template-columns: 40fr 30fr 30fr;
+    margin-top: 1.6cqw;
+    font-size: 3cqw; line-height: 1.3; letter-spacing: 0.08em;
+    text-align: center;
+    font-variant-numeric: lining-nums;
+}
+body:not(.ui-old) #negotiation-modal .neg-lab-red    { color: var(--p-red); }
+body:not(.ui-old) #negotiation-modal .neg-lab-yellow { color: var(--p-ink-2); }
+body:not(.ui-old) #negotiation-modal .neg-lab-green  { color: var(--p-green); }
+
+/* ---------- 上一轮变化 / 剩余预算 / 待结算 ---------- */
+body:not(.ui-old) #negotiation-modal .neg-delta {
+    margin: 3cqw 0 0;
+    font-weight: 400;
+    font-size: 3.4cqw; line-height: 1.4; letter-spacing: 0.04em;
+    font-variant-numeric: lining-nums;
+}
+body:not(.ui-old) #negotiation-modal .neg-delta.pos { color: var(--p-green); }
+body:not(.ui-old) #negotiation-modal .neg-delta.neg { color: var(--p-red); }
+body:not(.ui-old) #negotiation-modal .neg-budget {   /* 引线读数：当前剩余预算 ……… 1234w */
+    align-items: baseline; gap: 0;
+    margin: 2.6cqw 0 0; padding: 0;
+    background: none;
+    border: none; border-radius: 0;
+    color: var(--p-mute);
+    font-size: 3.3cqw;
+}
+body:not(.ui-old) #negotiation-modal .neg-budget-label {
+    flex: 1 1 auto;
+    display: flex; align-items: baseline;
+    letter-spacing: 0.16em;
+}
+body:not(.ui-old) #negotiation-modal .neg-budget-label::after {
+    content: "";
+    flex: 1 1 auto;
+    margin: 0 1.6cqw;
+    border-bottom: 1px dotted rgba(38, 34, 30, 0.5);
+}
+body:not(.ui-old) #negotiation-modal .neg-budget-val {
+    color: var(--p-red);                  /* 原版红 */
+    font-family: inherit; font-weight: 700;
+    font-size: 4.4cqw; letter-spacing: 0.02em;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+body:not(.ui-old) #negotiation-modal .neg-pending {
+    margin: 1.4cqw 0 0; padding: 0;
+    background: none; border-radius: 0;
+    color: var(--p-mute);
+    font-size: 3.2cqw; line-height: 1.4; letter-spacing: 0.04em;
+    font-variant-numeric: lining-nums;
+}
+
+/* ---------- 选项：细线方框；左动作 + 台词，右纸质小方签竖排 ---------- */
+body:not(.ui-old) #negotiation-modal .neg-options { gap: 1.8cqw; margin-top: 3.4cqw; }
+body:not(.ui-old) #negotiation-modal .neg-option {
+    display: grid; grid-template-columns: 1fr auto; align-items: start;
+    gap: 0.4cqw 2.6cqw;
+    padding: 2.2cqw 2.8cqw 2.3cqw 3.2cqw;
+    background: transparent;
+    border: 1px solid rgba(47, 42, 38, 0.45); border-radius: 0;
+    box-shadow: none;
+    color: var(--p-ink);
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+body:not(.ui-old) #negotiation-modal .neg-option:hover { background: rgba(47, 42, 38, 0.05); border-color: var(--p-ink); box-shadow: none; }
+body:not(.ui-old) #negotiation-modal .neg-option:active { transform: translateY(1px); }
+/* 新界面·预算不够的续约选项置灰（同签约谈判不可用项：灰墨虚线框；徽章一并转灰，下面多一行「预算不足」） */
+body:not(.ui-old) #negotiation-modal .neg-option:disabled,
+body:not(.ui-old) #negotiation-modal .neg-option:disabled:hover {
+    background: transparent; border: 1px dashed rgba(154, 144, 134, 0.55); cursor: default; transform: none;
+}
+body:not(.ui-old) #negotiation-modal .neg-option:disabled .neg-opt-text,
+body:not(.ui-old) #negotiation-modal .neg-option:disabled .neg-opt-quote,
+body:not(.ui-old) #negotiation-modal .neg-option:disabled .neg-opt-badge { color: #a39b92; }
+body:not(.ui-old) #negotiation-modal .neg-opt-nofund { grid-column: 1; color: var(--p-red); font-size: 3cqw; letter-spacing: 0.04em; }
+body:not(.ui-old) #negotiation-modal .neg-opt-text {
+    grid-column: 1;
+    color: var(--p-ink);
+    font-weight: 400;
+    font-size: 3.8cqw; line-height: 1.4; letter-spacing: 0.04em;
+}
+body:not(.ui-old) #negotiation-modal .neg-opt-quote {
+    grid-column: 1;
+    margin: 0;
+    color: var(--p-mute);
+    font-size: 3.2cqw; line-height: 1.45;
+}
+body:not(.ui-old) #negotiation-modal .neg-opt-badges {
+    grid-column: 2; grid-row: 1 / span 2;
+    flex-direction: column; align-items: flex-end; flex-wrap: nowrap;
+    gap: 1cqw;
+    margin: 0.4cqw 0 0;
+}
+body:not(.ui-old) #negotiation-modal .neg-opt-badge {   /* 纸质小方签 */
+    padding: 0.35cqw 1.2cqw 0.35cqw 1.5cqw;
+    background: transparent;
+    border: 1px solid currentColor; border-radius: 0;
+    color: var(--p-ink-2);
+    font-weight: 400;
+    font-size: 2.8cqw; line-height: 1.25; letter-spacing: 0.06em;
+    font-variant-numeric: lining-nums;
+}
+body:not(.ui-old) #negotiation-modal .neg-badge-red   { color: var(--p-red); }
+body:not(.ui-old) #negotiation-modal .neg-badge-green { color: var(--p-green); }
+
+/* ---------- 结算页 ---------- */
+body:not(.ui-old) #negotiation-modal .neg-feedback {
+    margin: 1cqw 0 4.4cqw;
+    color: var(--p-ink-2);
+    font-size: 3.9cqw; line-height: 1.7; letter-spacing: 0.02em;
+}
+body:not(.ui-old) #negotiation-modal .neg-feedback b {   /* 原版红字标题 */
+    color: var(--p-red);
+    font-weight: 400;
+    font-size: 5.4cqw; line-height: 1.8; letter-spacing: 0.1em;
+}
+body:not(.ui-old) #negotiation-modal .neg-confirm {   /* 原版红底 → 红色实心 */
+    padding: 2.8cqw 0;
+    background: var(--p-red);
+    border: none; border-radius: 1px;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+    color: var(--p-paper);
+    font-weight: 400;
+    font-size: 3.9cqw; line-height: 1.25; letter-spacing: 0.3em; text-indent: 0.3em;
+    transition: filter 0.12s ease, transform 0.12s ease;
+}
+body:not(.ui-old) #negotiation-modal .neg-confirm:hover { background: var(--p-red); filter: brightness(1.12); }
+body:not(.ui-old) #negotiation-modal .neg-confirm:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+/* ⑩-2 结束 */
+
+/* ==========================================================================
+   欧冠 / 欧联：赛前秩序册封面（Programme cover，2026-12-23 第五版）
+   参照 1961 伯尔尼 / 1963 温布利 / 1968 温布利 / 1969 马德里 / 1990 维也纳的欧冠决赛秩序册：
+   米黄纸 + 有限的专色油墨（黑墨 + 一种第二色，欧冠多一点米兰红），平涂不做渐变；
+   一个大胆的图形（出血裁切的老式 18 片皮球），信息靠字号对比分层（不用双横线分隔、不加英文装饰小字）。
+     · 标题 = 顶部出血的第二色色块（欧冠：褪色钴蓝；欧联：欧联橙），标题反白（= 露出纸色），
+       右侧一只大皮球被纸边裁掉：镂空纸色 + 同色缝线 + 网点暗部，墨版比纸色错位 1px（套色不准）；
+       色块左上一行小字赛事名（欧洲冠军联赛 / 欧洲联赛），区分欧冠与欧联。
+       色块 / 色带上叠一层细颗粒（--u-mottle），像油墨没盖满纸纤维。
+     · 正文黑墨衬线；多选项 = 秩序册名单式编号行（第二色编号 + 细黑线），悬停铺一层第二色网点、编号变红；
+     · 单个确认 = 居中的黑墨实心按钮（内侧一圈纸色细框），悬停换成第二色、按下下沉 1px；
+     · 决赛页 = 一整张秩序册封面（.ufc，europe-system.js 的 uclFinalCoverHtml 塞进标题位），非对称瑞士式，
+       封面与正文之间是票根撕线 + 两端半圆缺口，见本节末尾「决赛封面」小节。
+   米兰红只用在悬停编号和决赛封面上；普通欧冠卡的按钮用黑 —— 蓝块 + 白纸 + 红带容易读成法国国旗。
+   卡片不倾斜（--tilt: 0，入场只做位移淡入）。不用回形针、印章、报头双线、星星、发光渐变。
+   ========================================================================== */
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .modal-content {
+    --tilt: 0deg;                          /* 欧冠卡不倾斜 */
+    --u-paper: #F1E8D4;                    /* 米黄纸 */
+    --u-ink: #1E2530;                      /* 黑墨（带一点蓝） */
+    --u-plate: #3A70AE;                    /* 第二色：褪色钴蓝 */
+    --u-band: #1F242C;                     /* 底部色带：黑墨 */
+    --u-acc: var(--p-red);                 /* 唯一的一点米兰红：悬停编号 */
+    --u-knock: #F4ECDA;                    /* 色块上反白的字 = 纸色 */
+    --u-mast: "欧洲冠军联赛";
+    --u-ball: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle r='47'/%3E%3C/clipPath%3E%3Cpattern id='h' width='2.6' height='2.6' patternUnits='userSpaceOnUse' patternTransform='rotate(30)'%3E%3Ccircle cx='1.3' cy='1.3' r='0.62' fill='%233A70AE'/%3E%3C/pattern%3E%3Cmask id='m'%3E%3Crect x='-50' y='-50' width='100' height='100' fill='black'/%3E%3Ccircle r='47' fill='white'/%3E%3Ccircle cx='-12' cy='-14' r='47' fill='black'/%3E%3C/mask%3E%3C/defs%3E%3Ccircle r='48' fill='%23F1E8D4'/%3E%3Cg transform='translate(1.3 0.8) rotate(-16)'%3E%3Crect x='-50' y='-50' width='100' height='100' fill='url(%23h)' mask='url(%23m)'/%3E%3Cg clip-path='url(%23c)' fill='none' stroke-linecap='round'%3E%3Cpath d='M-21 -21Q0 -26 21 -21Q26 0 21 21Q0 26 -21 21Q-26 0 -21 -21ZM-7 -23.6Q-7.8 0 -7 23.6M7 -23.6Q7.8 0 7 23.6M-21 -21L-34 -34M21 -21L34 -34M21 21L34 34M-21 21L-34 34M-25.3 -25.3Q0 -32 25.3 -25.3M-29.7 -29.7Q0 -38.5 29.7 -29.7M-25.3 25.3Q0 32 25.3 25.3M-29.7 29.7Q0 38.5 29.7 29.7M-24.3 -7.6Q-36 -9 -48 -8.4M-24.3 7.6Q-36 9 -48 8.4M24.3 -7.6Q36 -9 48 -8.4M24.3 7.6Q36 9 48 8.4' stroke='%233A70AE' stroke-width='3.6'/%3E%3Cpath d='M-21 -21Q0 -26 21 -21Q26 0 21 21Q0 26 -21 21Q-26 0 -21 -21ZM-7 -23.6Q-7.8 0 -7 23.6M7 -23.6Q7.8 0 7 23.6M-21 -21L-34 -34M21 -21L34 -34M21 21L34 34M-21 21L-34 34M-25.3 -25.3Q0 -32 25.3 -25.3M-29.7 -29.7Q0 -38.5 29.7 -29.7M-25.3 25.3Q0 32 25.3 25.3M-29.7 29.7Q0 38.5 29.7 29.7M-24.3 -7.6Q-36 -9 -48 -8.4M-24.3 7.6Q-36 9 -48 8.4M24.3 -7.6Q36 -9 48 -8.4M24.3 7.6Q36 9 48 8.4' stroke='%23F1E8D4' stroke-width='0.8' stroke-dasharray='1.4 2.2'/%3E%3C/g%3E%3Cpath d='M0 -11V9' stroke='%233A70AE' stroke-width='1.3'/%3E%3Cpath d='M-2.4 -8h4.8M-2.4 -4.4h4.8M-2.4 -0.8h4.8M-2.4 2.8h4.8M-2.4 6.4h4.8' stroke='%233A70AE' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle r='47' fill='none' stroke='%233A70AE' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E");
+    --u-mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.96 0 0 0 0 0.93 0 0 0 0 0.85 0 0 0 1.6 -0.95'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+    --u-zh: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+    --u-lat: "Oswald", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+    padding: 0 24px 22px;
+    overflow: hidden;                      /* 色块 / 色带出血到纸边为止 */
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.34 0 0 0 0 0.2 0 0 0 0.14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        var(--u-paper);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(70, 50, 20, 0.12);
+    color: var(--u-ink);
+    animation: ucl-in 0.24s ease-out;
+}
+@keyframes ucl-in {                        /* 只位移 + 淡入，终态不旋转 */
+    from { transform: translateY(14px); opacity: 0; }
+    to   { transform: none; opacity: 1; }
+}
+body:not(.ui-old) #random-event-modal.modal.ucl.uel:not(.magic) .modal-content {
+    --u-plate: #D9662A;                    /* 欧联橙 */
+    --u-acc: #D9662A;
+    --u-mast: "欧洲联赛";
+    --u-ball: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle r='47'/%3E%3C/clipPath%3E%3Cpattern id='h' width='2.6' height='2.6' patternUnits='userSpaceOnUse' patternTransform='rotate(30)'%3E%3Ccircle cx='1.3' cy='1.3' r='0.62' fill='%23D9662A'/%3E%3C/pattern%3E%3Cmask id='m'%3E%3Crect x='-50' y='-50' width='100' height='100' fill='black'/%3E%3Ccircle r='47' fill='white'/%3E%3Ccircle cx='-12' cy='-14' r='47' fill='black'/%3E%3C/mask%3E%3C/defs%3E%3Ccircle r='48' fill='%23F1E8D4'/%3E%3Cg transform='translate(1.3 0.8) rotate(-16)'%3E%3Crect x='-50' y='-50' width='100' height='100' fill='url(%23h)' mask='url(%23m)'/%3E%3Cg clip-path='url(%23c)' fill='none' stroke-linecap='round'%3E%3Cpath d='M-21 -21Q0 -26 21 -21Q26 0 21 21Q0 26 -21 21Q-26 0 -21 -21ZM-7 -23.6Q-7.8 0 -7 23.6M7 -23.6Q7.8 0 7 23.6M-21 -21L-34 -34M21 -21L34 -34M21 21L34 34M-21 21L-34 34M-25.3 -25.3Q0 -32 25.3 -25.3M-29.7 -29.7Q0 -38.5 29.7 -29.7M-25.3 25.3Q0 32 25.3 25.3M-29.7 29.7Q0 38.5 29.7 29.7M-24.3 -7.6Q-36 -9 -48 -8.4M-24.3 7.6Q-36 9 -48 8.4M24.3 -7.6Q36 -9 48 -8.4M24.3 7.6Q36 9 48 8.4' stroke='%23D9662A' stroke-width='3.6'/%3E%3Cpath d='M-21 -21Q0 -26 21 -21Q26 0 21 21Q0 26 -21 21Q-26 0 -21 -21ZM-7 -23.6Q-7.8 0 -7 23.6M7 -23.6Q7.8 0 7 23.6M-21 -21L-34 -34M21 -21L34 -34M21 21L34 34M-21 21L-34 34M-25.3 -25.3Q0 -32 25.3 -25.3M-29.7 -29.7Q0 -38.5 29.7 -29.7M-25.3 25.3Q0 32 25.3 25.3M-29.7 29.7Q0 38.5 29.7 29.7M-24.3 -7.6Q-36 -9 -48 -8.4M-24.3 7.6Q-36 9 -48 8.4M24.3 -7.6Q36 -9 48 -8.4M24.3 7.6Q36 9 48 8.4' stroke='%23F1E8D4' stroke-width='0.8' stroke-dasharray='1.4 2.2'/%3E%3C/g%3E%3Cpath d='M0 -11V9' stroke='%23D9662A' stroke-width='1.3'/%3E%3Cpath d='M-2.4 -8h4.8M-2.4 -4.4h4.8M-2.4 -0.8h4.8M-2.4 2.8h4.8M-2.4 6.4h4.8' stroke='%23D9662A' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle r='47' fill='none' stroke='%23D9662A' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .modal-content::before { content: none; }   /* 不夹回形针 */
+
+/* 标题 = 顶部出血色块 + 被裁掉的大皮球 */
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) #random-event-title {
+    position: relative;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    box-sizing: border-box;
+    min-height: 41cqw;
+    margin: 0 -24px; padding: 14cqw 42cqw 6.6cqw 24px;
+    background:
+        var(--u-mottle),
+        var(--u-ball) right -17cqw top -7cqw / 60cqw 60cqw no-repeat,
+        var(--u-plate);
+    color: var(--u-knock);
+    font-family: var(--u-zh); font-weight: 700;
+    font-size: 9.2cqw; line-height: 1.1; letter-spacing: 0.04em;
+    text-align: left;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) #random-event-title::before {   /* 色块左上：赛事名小字 */
+    content: var(--u-mast);
+    position: absolute; left: 24px; top: 5cqw; right: auto; bottom: auto;
+    display: block;
+    margin: 0; padding: 0;
+    border: none; background: none;
+    color: var(--u-knock);
+    font-family: var(--u-zh); font-weight: 700;
+    font-size: 3.2cqw; line-height: 1; letter-spacing: 0.32em;
+    white-space: pre;
+    transform: none;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) #random-event-title::after { content: none; }
+
+/* 正文：黑墨衬线（左右各让出 24px 内边距，给决赛页的出血色带用） */
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) #random-event-description {
+    margin: 6.4cqw -24px 4.6cqw; padding: 0 24px;
+    color: var(--u-ink);
+    font-family: var(--p-font);
+    font-size: 4.2cqw; line-height: 1.85;
+    text-align: justify;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) #random-event-description b { color: var(--u-ink); font-weight: 700; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ucl-hl { color: inherit; font-weight: inherit; }
+
+/* 多选项：秩序册名单式编号行 */
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) #random-event-options { gap: 0; counter-reset: uopt; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .random-event-option {
+    align-items: baseline; gap: 3.4cqw;
+    padding: 3.2cqw 1.2cqw;
+    background: transparent;
+    border: none; border-top: 1px solid rgba(30, 37, 48, 0.3); border-radius: 0;
+    color: var(--u-ink);
+    font-family: var(--p-font); font-size: 4.15cqw;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .random-event-option::before {
+    counter-increment: uopt;
+    content: counter(uopt);
+    flex: 0 0 3cqw;
+    color: var(--u-plate);
+    font-family: var(--u-lat); font-weight: 600; font-size: 4.6cqw; line-height: 1;
+    transition: none;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .random-event-option:last-of-type { border-bottom: 1px solid rgba(30, 37, 48, 0.3); }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .random-event-option:hover {   /* 悬停：铺一层第二色网点 */
+    background: radial-gradient(circle, color-mix(in srgb, var(--u-plate) 62%, transparent) 1.1px, transparent 1.5px) 0 0 / 4px 4px;
+    color: var(--u-ink);
+    border-color: rgba(30, 37, 48, 0.3);
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .random-event-option:hover::before { color: var(--u-acc); transform: none; }
+
+/* 单个确认：居中的黑墨实心按钮，内侧一圈纸色细框；悬停换第二色，按下下沉 1px */
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .random-event-option.random-event-option--single,
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .random-event-option.random-event-option--single:hover {
+    display: block;
+    width: auto; min-width: 50%;
+    margin: 1cqw auto 0;
+    padding: 3.5cqw 10cqw 3.6cqw;
+    background: var(--u-mottle), var(--u-band);
+    border: none; border-radius: 1px;
+    box-shadow:
+        inset 0 0 0 1.2cqw var(--u-band),
+        inset 0 0 0 calc(1.2cqw + 1px) var(--u-knock),
+        0 2px 4px rgba(0, 0, 0, 0.22);
+    color: var(--u-knock);
+    font-family: var(--u-zh); font-weight: 700;
+    font-size: 4.4cqw; line-height: 1.2; letter-spacing: 0.6em; text-indent: 0.6em;
+    text-align: center;
+    transform: none; filter: none;
+    transition: background-color 0.12s ease, transform 0.08s ease;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .random-event-option--single::before,
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .random-event-option--single::after { content: none; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .random-event-option.random-event-option--single:hover {
+    background: var(--u-mottle), var(--u-plate);
+    box-shadow:
+        inset 0 0 0 1.2cqw var(--u-plate),
+        inset 0 0 0 calc(1.2cqw + 1px) var(--u-knock),
+        0 3px 6px rgba(0, 0, 0, 0.26);
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .random-event-option.random-event-option--single:active {
+    transform: translateY(1px);
+    box-shadow:
+        inset 0 0 0 1.2cqw var(--u-plate),
+        inset 0 0 0 calc(1.2cqw + 1px) var(--u-knock),
+        0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+/* ---------- 决赛封面（.ufc，2026-12-24 定稿：非对称瑞士式） ----------
+   按秩序册研究结论（1961 伯尔尼 / 1974）：整版第二色平涂 + 细颗粒，文字全部靠左，一只同色深浅大皮球出血压右下；
+   顶部粗黑中文赛事名 +「决赛」；左列彩色队徽、右列队名，中间「vs」；日期开球；场馆通栏色带（欧冠红 / 欧联黑）+ 衬线大字；
+   左下角一行「售价 10 欧元」（2019 年起的赛季，用欧元；参考 2019 马德里决赛秩序册零售约 £10）。
+   封面与下方纸面之间 = 票根撕线：一排打孔短划跨在色块下边上，两端各一个半圆缺口（色块与纸面各被 mask 挖掉半个圆），
+   看起来能沿这条线撕开。为让缺口露出背后桌面：卡片本身不铺纸色，纸面由标题 ::before 从封面下沿往下铺，
+   卡片阴影改用 filter: drop-shadow（box-shadow 不会沿缺口走）。 */
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .modal-content:has(.ufc) {
+    --ufc-r: 3.4cqw;                       /* 票根半圆缺口半径 */
+    background: none;
+    box-shadow: none;
+    filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.32)) drop-shadow(0 0 0.6px rgba(70, 50, 20, 0.45));
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .modal-content:has(.ufc) #random-event-title {
+    display: block;
+    min-height: 0;
+    margin: 0 -24px; padding: 0;
+    background: none;
+    color: var(--u-ink);
+    font-size: 4cqw; line-height: 1.2; letter-spacing: 0; text-indent: 0;
+    text-align: left;
+    text-shadow: none;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .modal-content:has(.ufc) #random-event-title::before {   /* 封面下沿往下的纸面，两上角挖半圆 */
+    content: "";
+    position: absolute; left: 0; right: 0; top: 100%; bottom: auto; z-index: -1;
+    display: block;
+    width: auto; height: 400cqw;           /* 足够长，超出部分被卡片 overflow 裁掉 */
+    margin: 0; padding: 0;
+    border: none;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.34 0 0 0 0 0.2 0 0 0 0.14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        var(--u-paper);
+    transform: none;
+    -webkit-mask:
+        radial-gradient(circle at 0 0, transparent var(--ufc-r), #000 calc(var(--ufc-r) + 0.5px)) left top / 51% 100% no-repeat,
+        radial-gradient(circle at 100% 0, transparent var(--ufc-r), #000 calc(var(--ufc-r) + 0.5px)) right top / 51% 100% no-repeat;
+    mask:
+        radial-gradient(circle at 0 0, transparent var(--ufc-r), #000 calc(var(--ufc-r) + 0.5px)) left top / 51% 100% no-repeat,
+        radial-gradient(circle at 100% 0, transparent var(--ufc-r), #000 calc(var(--ufc-r) + 0.5px)) right top / 51% 100% no-repeat;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .modal-content:has(.ufc) #random-event-title::after {    /* 票根撕线：一排打孔短划，跨在色块下边上 */
+    content: "";
+    position: absolute; z-index: 2;
+    left: calc(var(--ufc-r) + 2cqw); right: calc(var(--ufc-r) + 2cqw); top: 100%;
+    display: block;
+    width: auto; height: 0.9cqw;
+    margin: 0; padding: 0;
+    border: none;
+    background: repeating-linear-gradient(90deg, rgba(22, 20, 18, 0.72) 0 1.7cqw, transparent 1.7cqw 2.9cqw);
+    transform: translateY(-50%);
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .modal-content:has(.ufc) #random-event-description {
+    margin-top: 4.6cqw;
+    max-height: max(96px, calc(100svh - 700px));
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ucl-final-kicker {
+    margin: 0 0 1.6cqw;
+    color: var(--u-ink);
+    font-family: var(--u-zh); font-weight: 700;
+    font-size: 4.6cqw; letter-spacing: 0.12em;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ucl-final-narr {
+    color: var(--u-ink);
+    font-family: var(--p-font);
+    font-size: 3.95cqw; line-height: 1.72;
+    text-align: justify;
+}
+
+/* 封面网格：左列 13cqw 放队徽，右列放队名；其余各行通栏 */
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc {
+    position: relative; overflow: hidden;
+    display: grid;
+    grid-template-columns: 13cqw 1fr;
+    column-gap: 3.4cqw;
+    align-items: center;
+    padding: 6.4cqw 6cqw 0;
+    background: var(--u-mottle), var(--u-plate);
+    color: var(--u-knock);
+    text-align: left;
+    -webkit-mask:                          /* 两下角挖半圆 = 票根缺口的上半 */
+        radial-gradient(circle at 0 100%, transparent var(--ufc-r), #000 calc(var(--ufc-r) + 0.5px)) left bottom / 51% 100% no-repeat,
+        radial-gradient(circle at 100% 100%, transparent var(--ufc-r), #000 calc(var(--ufc-r) + 0.5px)) right bottom / 51% 100% no-repeat;
+    mask:
+        radial-gradient(circle at 0 100%, transparent var(--ufc-r), #000 calc(var(--ufc-r) + 0.5px)) left bottom / 51% 100% no-repeat,
+        radial-gradient(circle at 100% 100%, transparent var(--ufc-r), #000 calc(var(--ufc-r) + 0.5px)) right bottom / 51% 100% no-repeat;
+    /* 同色深浅皮球：深一档专色球体 + 浅一档缝线，纯平涂（不加网点暗部），压在纸色字后面仍可读 */
+    --f-ball: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle r='47'/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle r='48' fill='%232C5A93'/%3E%3Cg transform='translate(1.3 0.8) rotate(-16)'%3E%3Cg clip-path='url(%23c)' fill='none' stroke-linecap='round'%3E%3Cpath d='M-21 -21Q0 -26 21 -21Q26 0 21 21Q0 26 -21 21Q-26 0 -21 -21ZM-7 -23.6Q-7.8 0 -7 23.6M7 -23.6Q7.8 0 7 23.6M-21 -21L-34 -34M21 -21L34 -34M21 21L34 34M-21 21L-34 34M-25.3 -25.3Q0 -32 25.3 -25.3M-29.7 -29.7Q0 -38.5 29.7 -29.7M-25.3 25.3Q0 32 25.3 25.3M-29.7 29.7Q0 38.5 29.7 29.7M-24.3 -7.6Q-36 -9 -48 -8.4M-24.3 7.6Q-36 9 -48 8.4M24.3 -7.6Q36 -9 48 -8.4M24.3 7.6Q36 9 48 8.4' stroke='%234479B6' stroke-width='3.6'/%3E%3Cpath d='M-21 -21Q0 -26 21 -21Q26 0 21 21Q0 26 -21 21Q-26 0 -21 -21ZM-7 -23.6Q-7.8 0 -7 23.6M7 -23.6Q7.8 0 7 23.6M-21 -21L-34 -34M21 -21L34 -34M21 21L34 34M-21 21L-34 34M-25.3 -25.3Q0 -32 25.3 -25.3M-29.7 -29.7Q0 -38.5 29.7 -29.7M-25.3 25.3Q0 32 25.3 25.3M-29.7 29.7Q0 38.5 29.7 29.7M-24.3 -7.6Q-36 -9 -48 -8.4M-24.3 7.6Q-36 9 -48 8.4M24.3 -7.6Q36 -9 48 -8.4M24.3 7.6Q36 9 48 8.4' stroke='%232C5A93' stroke-width='0.8' stroke-dasharray='1.4 2.2'/%3E%3C/g%3E%3Cpath d='M0 -11V9' stroke='%234479B6' stroke-width='1.3'/%3E%3Cpath d='M-2.4 -8h4.8M-2.4 -4.4h4.8M-2.4 -0.8h4.8M-2.4 2.8h4.8M-2.4 6.4h4.8' stroke='%234479B6' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle r='47' fill='none' stroke='%234479B6' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+body:not(.ui-old) #random-event-modal.modal.ucl.uel:not(.magic) .ufc {
+    --f-ball: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle r='47'/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle r='48' fill='%23C4531B'/%3E%3Cg transform='translate(1.3 0.8) rotate(-16)'%3E%3Cg clip-path='url(%23c)' fill='none' stroke-linecap='round'%3E%3Cpath d='M-21 -21Q0 -26 21 -21Q26 0 21 21Q0 26 -21 21Q-26 0 -21 -21ZM-7 -23.6Q-7.8 0 -7 23.6M7 -23.6Q7.8 0 7 23.6M-21 -21L-34 -34M21 -21L34 -34M21 21L34 34M-21 21L-34 34M-25.3 -25.3Q0 -32 25.3 -25.3M-29.7 -29.7Q0 -38.5 29.7 -29.7M-25.3 25.3Q0 32 25.3 25.3M-29.7 29.7Q0 38.5 29.7 29.7M-24.3 -7.6Q-36 -9 -48 -8.4M-24.3 7.6Q-36 9 -48 8.4M24.3 -7.6Q36 -9 48 -8.4M24.3 7.6Q36 9 48 8.4' stroke='%23E27536' stroke-width='3.6'/%3E%3Cpath d='M-21 -21Q0 -26 21 -21Q26 0 21 21Q0 26 -21 21Q-26 0 -21 -21ZM-7 -23.6Q-7.8 0 -7 23.6M7 -23.6Q7.8 0 7 23.6M-21 -21L-34 -34M21 -21L34 -34M21 21L34 34M-21 21L-34 34M-25.3 -25.3Q0 -32 25.3 -25.3M-29.7 -29.7Q0 -38.5 29.7 -29.7M-25.3 25.3Q0 32 25.3 25.3M-29.7 29.7Q0 38.5 29.7 29.7M-24.3 -7.6Q-36 -9 -48 -8.4M-24.3 7.6Q-36 9 -48 8.4M24.3 -7.6Q36 -9 48 -8.4M24.3 7.6Q36 9 48 8.4' stroke='%23C4531B' stroke-width='0.8' stroke-dasharray='1.4 2.2'/%3E%3C/g%3E%3Cpath d='M0 -11V9' stroke='%23E27536' stroke-width='1.3'/%3E%3Cpath d='M-2.4 -8h4.8M-2.4 -4.4h4.8M-2.4 -0.8h4.8M-2.4 2.8h4.8M-2.4 6.4h4.8' stroke='%23E27536' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle r='47' fill='none' stroke='%23E27536' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-art {
+    position: absolute; z-index: 0;
+    right: -44cqw; top: 30cqw;
+    width: 108cqw; height: 108cqw;
+    background: var(--f-ball) center / contain no-repeat;
+    transform: rotate(18deg);
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-head {
+    grid-column: 1 / -1; grid-row: 1;
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; align-items: flex-start;
+    font-family: var(--u-zh); font-weight: 900; line-height: 1;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-no { font-size: 3.6cqw; font-weight: 700; letter-spacing: 0.4em; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-comp { margin-top: 1.6cqw; font-size: 11.4cqw; letter-spacing: -0.03em; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-stage { margin-top: 0.6cqw; color: var(--u-ink); font-size: 11.4cqw; letter-spacing: 0.04em; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-crest { position: relative; z-index: 1; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc .ucl-final-crest, body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc .ucl-final-abbr {
+    display: block; box-sizing: border-box;
+    width: 13cqw; height: 13cqw; margin: 0;
+    padding: 1.6cqw;
+    background: var(--u-paper); border-radius: 50%;     /* 彩色队徽放在纸色圆牌上 */
+    box-shadow: none; object-fit: contain;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc .ucl-final-abbr { display: flex; align-items: center; justify-content: center; color: var(--u-ink); font-family: var(--u-lat); font-size: 4cqw; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-crest--a { grid-row: 2; grid-column: 1; margin-top: 5cqw; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-name--a  { grid-row: 2; grid-column: 2; margin-top: 5cqw; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-vs       { grid-row: 3; grid-column: 2; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-crest--b { grid-row: 4; grid-column: 1; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-name--b  { grid-row: 4; grid-column: 2; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-name {
+    position: relative; z-index: 1;
+    font-family: var(--u-zh); font-weight: 900;
+    font-size: min(8.4cqw, calc(46cqw / var(--n))); line-height: 1.05; letter-spacing: -0.02em;   /* --n = 对手队名字数 */
+    white-space: nowrap;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-vs {
+    position: relative; z-index: 1;
+    margin: -0.6cqw 0 -0.6cqw 0.6cqw;
+    color: var(--u-ink);
+    font-family: var(--p-font); font-style: italic; font-weight: 700;
+    font-size: 8.4cqw; line-height: 1; letter-spacing: 0.02em;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-when {
+    grid-column: 1 / -1; grid-row: 5;
+    position: relative; z-index: 1;
+    max-width: 46cqw;
+    margin-top: 5cqw;
+    font-family: var(--u-zh); font-weight: 700;
+    font-size: 3.5cqw; line-height: 1.5; letter-spacing: 0.12em;
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-venue {
+    grid-column: 1 / -1; grid-row: 6;
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; align-items: flex-start;
+    margin: 3cqw -6cqw 0; padding: 2.6cqw 6cqw 3.2cqw;
+    background: var(--u-mottle), var(--p-red);
+}
+body:not(.ui-old) #random-event-modal.modal.ucl.uel:not(.magic) .ufc-venue { background: var(--u-mottle), var(--u-band); }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-city { font-family: var(--u-zh); font-weight: 700; font-size: 3.4cqw; letter-spacing: 0.6em; }
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-stadium {
+    margin-top: 1cqw;
+    font-family: var(--p-font); font-weight: 400;
+    font-size: min(10cqw, calc(80cqw / var(--m))); line-height: 1.05; letter-spacing: 0.06em;
+    -webkit-text-stroke: 0.04em currentColor;    /* 衬线加粗一档（中文衬线只带了 400） */
+}
+body:not(.ui-old) #random-event-modal.modal.ucl:not(.magic) .ufc-foot {
+    grid-column: 1 / -1; grid-row: 7;
+    position: relative; z-index: 1;
+    padding: 3.4cqw 0 4.6cqw;              /* 下面留出票根撕线的位置 */
+    font-family: var(--u-zh); font-weight: 700;
+    font-size: 3.2cqw; letter-spacing: 0.12em;
+}
+
+body:not(.ui-old) #random-event-modal.modal.warning:not(.magic) #random-event-description:has(.warn-readout.is-high) .warning-note::before { content: "影响"; }
+

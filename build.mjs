@@ -18,6 +18,8 @@ const SOURCES = [
   'mainlineContent.js',
   'endingContent.js',
   'negotiationContent.js',
+  'policyContent.js',
+  'injuryContent.js',
   'src/game-core.js',
   'src/transfer-system.js',
   'src/event-flow.js',
@@ -25,6 +27,8 @@ const SOURCES = [
   'src/management-views.js',
   'src/terminal-system.js',
   'src/persistence-system.js',
+  'src/policy-system.js',
+  'src/injury-system.js',
 ];
 
 // 拷贝 dist 时要排除的东西（开发/源码/文档等，不进产物）
@@ -33,6 +37,9 @@ const EXCLUDE = new Set([
   'package.json', 'package-lock.json', 'vite.config.mjs', 'build.mjs',
   'subset-fonts.py', 'fonts-src',   // 字体子集化脚本与源字体（产物 assets/fonts/ 照常拷贝）
   'trim-ui-assets.py', 'Picture_Main', // 主界面素材源图与设计稿（线上用的是 assets/ui/ 里的裁边版）
+  'ui-tuner.js',           // 本地版式微调器：不上线（index.html 里的 dev-tools 块也会被删）
+  'dev-preview.js', 'preview.html',   // 本地新界面总览页及其场景驱动：不上线
+  'ref-photos',            // 美术参考照片（网络收集，版权不明）：仅本地参考，不打包
   '.gitignore', 'CODEMAP.md', 'SeasonEvent.md', 'ACM模拟器.docx', '球队消息.docx',
   'index.html',            // 单独处理（重写 <script>）
   'style.css',             // 单独处理（esbuild 压缩、去掉全部注释）
@@ -86,6 +93,8 @@ for (const entry of readdirSync(ROOT)) {
   if (EXCLUDE.has(entry)) continue;
   cpSync(join(ROOT, entry), join(DIST, entry), { recursive: true });
 }
+// 照片目录里的来源说明只给本地看，不随产物公开
+rmSync(join(DIST, 'assets', 'photos', 'README.txt'), { force: true });
 console.log('[build] 已拷贝静态资源');
 
 // 4.5) 压缩 CSS：esbuild 去掉全部注释 + 压缩空白（上线产物不暴露任何样式注释）
@@ -96,6 +105,10 @@ console.log(`[build] CSS 压缩完成 → dist/style.css（${(cssSrc.length / 10
 
 // 5) 重写 index.html：把源码 <script> 块换成单个混淆后的 app.min.js
 let html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+// 本地调试工具（ui-tuner）整段剔除：上线产物里不留任何痕迹
+const DEV_BLOCK_RE = /[ \t]*<!-- dev-tools:start[\s\S]*?<!-- dev-tools:end -->[\r\n]*/g;
+html = html.replace(DEV_BLOCK_RE, '');
+
 const SCRIPT_BLOCK_RE =
   /[ \t]*<!-- app-sources:start[^>]*-->[\s\S]*?<!-- app-sources:end -->/;
 if (!SCRIPT_BLOCK_RE.test(html)) {

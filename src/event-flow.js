@@ -451,56 +451,56 @@ const statWarningEvents = [
         key: 'trustCrisis',
         title: '信任危机',
         description: '管理层对你的信任已经大幅度下滑，你必须做点什么来挽救这一切。',
-        note: '（管理层信任度低于30，每回合预算-100w欧）',
+        note: '（管理层信任度低于30，每周预算-100w欧）',
         condition: () => gameStats.trust >= 15 && gameStats.trust < 30
     },
     {
         key: 'trustCritical',
         title: '扫地出门！',
         description: '你的同事告诉你，管理层已经在考虑用什么样的理由辞退你了。',
-        note: '（管理层信任度低于15，每回合预算-200w欧，获得预算时，数目减半。）',
+        note: '（管理层信任度低于15，每周预算-200w欧，获得预算时，数目减半。）',
         condition: () => gameStats.trust > 0 && gameStats.trust < 15
     },
     {
         key: 'mediaCrisis',
         title: '米兰报的来信',
         description: '你不能什么都不跟媒体说，现在舆论不会倒向你们了。',
-        note: '（媒体声望低于30，每回合球迷满意度-1）',
+        note: '（媒体声望低于30，每周球迷满意度-1）',
         condition: () => gameStats.media >= 15 && gameStats.media < 30
     },
     {
         key: 'mediaCritical',
         title: '差评满天飞！',
         description: '一个传球失误就能让媒体大肆批判球员，这给球员也带来了不小的心理压力。',
-        note: '（媒体声望低于15，每回合球迷满意度 -2，管理层信任度 -2）',
+        note: '（媒体声望低于15，每周球迷满意度 -2，管理层信任度 -2）',
         condition: () => gameStats.media > 0 && gameStats.media < 15
     },
     {
         key: 'playerCrisis',
         title: '状态不佳',
         description: '输球已是常态，有没有考虑过换教练？',
-        note: '（球员状态低于30，每回合媒体声望 -2）',
+        note: '（球员状态低于30，每周媒体声望 -2）',
         condition: () => gameStats.player >= 15 && gameStats.player < 30
     },
     {
         key: 'playerCritical',
         title: '根本没在踢球',
         description: '外面的赌场在下注你们究竟能连输多少场。',
-        note: '（球员状态低于15，每回合媒体声望 -3，球迷满意度 -3）',
+        note: '（球员状态低于15，每周媒体声望 -3，球迷满意度 -3）',
         condition: () => gameStats.player > 0 && gameStats.player < 15
     },
     {
         key: 'fansCrisis',
         title: '南看台的嘘声',
         description: '球迷对你们的支持仅限于最便宜的票，远征成为了一种花钱找罪受的体验。',
-        note: '（球迷满意度低于30，每回合预算-100w欧）',
+        note: '（球迷满意度低于30，每周预算-100w欧）',
         condition: () => gameStats.fans >= 15 && gameStats.fans < 30
     },
     {
         key: 'fansCritical',
         title: '冷战时刻',
         description: '球迷仍然爱着这支球队，嘴上说说，在你们获得下一场意甲冠军之前，这些球迷是不会再看你们的比赛的。',
-        note: '（球迷满意度低于15，每回合预算 -200，管理层信任度 -2）',
+        note: '（球迷满意度低于15，每周预算-200w欧，管理层信任度 -2）',
         condition: () => gameStats.fans > 0 && gameStats.fans < 15
     },
     {
@@ -549,6 +549,7 @@ function showRandomEvents() {
     if (gameStats.season >= 2 && gameStats.round >= winterRound && !gameStats.winterWindowDone) {
         gameStats.winterWindowDone = true;
         if (gameStats.winterNoBudget) { // 无所不知选项3 → 管理层不给预算，弹「冬窗无预算」主线卡代替开窗
+            if (usesNewRules()) wageProcessPendingSales(); // 新界面·球员工资：窗口时点照样到了，挂牌的出售在此生效（否则第五赛季夏窗的挂牌永远不生效）
             currentRandomEvents = ['winterNoBudgetCard'];
             randomEventIndex = 0;
             showNextRandomEvent();
@@ -560,7 +561,7 @@ function showRandomEvents() {
     // 欧冠节点（小组赛果 / 淘汰赛之夜）
     if (maybeShowUclCard()) return;
     // 德比赛果已在 closeResultBtn（赛后第一步）最高优先级单独展示，此处只抽常规随机/主线事件
-    currentRandomEvents = selectRandomEvents();
+    currentRandomEvents = injuryPrependCard(selectRandomEvents());   // 新界面：有待出的「队医的报告」伤病卡就排在最前
     randomEventIndex = 0;
     showNextRandomEvent();
 }
@@ -601,15 +602,18 @@ function getNewWarnings() {
 }
 
 // 展示单个预警弹窗
-function displayWarningEvent(title, description, note) {
+// key：statWarningEvents 的 key（如 trustCrisis），新界面据此在正文上方加一块「数值读数」
+function displayWarningEvent(title, description, note, key) {
+    const newUi = usesNewRules();
     document.getElementById('random-event-title').textContent = title;
-    document.getElementById('random-event-description').innerHTML =
-        `${description}<span class="warning-note">${note}</span>`;
+    document.getElementById('random-event-description').innerHTML = newUi
+        ? warningReadoutHtml(key) + `${euroSym(description)}<span class="warning-note">${euroSym(String(note).replace(/^[（(]|[）)]$/g, ''))}</span>`
+        : `${description}<span class="warning-note">${note}</span>`;
     const optionsContainer = document.getElementById('random-event-options');
     optionsContainer.innerHTML = '';
     const button = document.createElement('button');
     button.textContent = '确认';
-    button.className = 'random-event-option';
+    button.className = 'random-event-option' + (newUi ? ' random-event-option--single' : '');
     button.addEventListener('click', () => {
         randomEventModal.classList.remove('warning');
         randomEventModal.classList.add('hidden');
@@ -620,6 +624,18 @@ function displayWarningEvent(title, description, note) {
     randomEventModal.classList.remove('hidden');
 }
 
+// 新界面预警卡的数值读数：「董事会信任度 24 · 低于 30」（mediaHigh 为「高于 80」）
+function warningReadoutHtml(key) {
+    const m = /^(trust|media|fans|player)(Crisis|Critical|High)$/.exec(key || '');
+    if (!m) return '';
+    const [, stat, level] = m;
+    const line = level === 'High' ? '高于 80' : level === 'Critical' ? '低于 15' : '低于 30';
+    return `<div class="warn-readout${level === 'High' ? ' is-high' : ''}">`
+        + `<span class="warn-stat">${POLICY_LABEL_FULL[stat]}</span>`
+        + `<span class="warn-val">${Math.round(gameStats[stat])}</span>`
+        + `<span class="warn-line">${line}</span></div>`;
+}
+
 // 依次弹出预警队列，队列清空后进入随机事件
 function showNextPendingWarning() {
     if (pendingWarnings.length === 0) {
@@ -627,7 +643,7 @@ function showNextPendingWarning() {
         return;
     }
     const w = pendingWarnings.shift();
-    displayWarningEvent(w.title, w.description, w.note);
+    displayWarningEvent(w.title, w.description, w.note, w.key);
 }
 
 // 显示下一个随机事件
@@ -693,18 +709,19 @@ function showNextRandomEvent() {
     if (eventId === 'effective') { deliverEmail('clubArchitecture'); gameStats.architectureRound = gameStats.round; }
 
     randomEventModal.classList.remove('ucl', 'magic', 'compilation');
+    randomEventModal.classList.toggle('injury-card', !!event.injuryCard);   // 伤病卡：印章「队医」（injury-system.js）
     document.getElementById('random-event-title').textContent = event.title;
     if (event.warningStyle) {
         randomEventModal.classList.add('warning');
         randomEventModal.classList.remove('mainline', 'news');
         document.getElementById('random-event-description').innerHTML =
-            event.description + (event.note ? `<span class="warning-note">${event.note}</span>` : '');
+            euroSym(event.description) + (event.note ? `<span class="warning-note">${usesNewRules() ? euroSym(event.note.replace(/^[（(]|[）)]$/g, '')) : event.note}</span>` : '');
     } else if (event.newsStyle) {
         randomEventModal.classList.add('news');
         randomEventModal.classList.remove('mainline', 'warning');
         document.getElementById('random-event-description').innerHTML =
             `<span class="news-source">新闻来源：${event.source}</span>` +
-            event.content.split('\n').map(p => `<p class="news-para">${p}</p>`).join('');
+            euroSym(event.content).split('\n').map(p => `<p class="news-para">${p}</p>`).join('');   // euroSym：新界面「X万欧元」→「€X万」
     } else if (event.newsCompilation) {
         // 新闻合订本：多条新闻竖向排列、上下滑动查看（眉标改为"新闻合订本"）
         randomEventModal.classList.add('news', 'compilation');
@@ -713,20 +730,22 @@ function showNextRandomEvent() {
             event.items.map(item =>
                 `<div class="news-item"><div class="news-item-title">${item.title}</div>` +
                 `<span class="news-source">新闻来源：${item.source}</span>` +
-                item.content.split('\n').map(p => `<p class="news-para">${p}</p>`).join('') +
+                euroSym(item.content).split('\n').map(p => `<p class="news-para">${p}</p>`).join('') +
                 `</div>`
             ).join('<div class="news-item-rule"></div>');
         const nc = randomEventModal.querySelector('.modal-content');
         if (nc) nc.scrollTop = 0;
+        // 新界面纸件卡片在正文内滚动（卡片本身不裁，回形针才能伸出纸边），也要归零
+        document.getElementById('random-event-description').scrollTop = 0;
     } else if (event.mainline) {
         randomEventModal.classList.add('mainline');
         randomEventModal.classList.remove('warning', 'news');
-        document.getElementById('random-event-description').innerHTML = formatBrackets(
+        document.getElementById('random-event-description').innerHTML = formatBrackets(euroSym(
             typeof event.description === 'function' ? event.description() : event.description
-        );
+        ));
     } else {
         randomEventModal.classList.remove('mainline', 'warning', 'news');
-        document.getElementById('random-event-description').textContent = event.description;
+        document.getElementById('random-event-description').textContent = euroSym(event.description);
     }
     
     const optionsContainer = document.getElementById('random-event-options');
@@ -767,6 +786,7 @@ function showNextRandomEvent() {
             for (const [stat, delta] of Object.entries(option.effects)) {
                 updateStat(stat, delta);
             }
+            if (typeof option.onPick === 'function') option.onPick();   // 动态卡片的自定义效果（如伤病卡，injury-system.js）
             if (eventId === 13) { gameStats.sinkOrSwimEventUsed = true; }
             if (eventId === 15) { gameStats.bigDataEventUsed = true; }
             if ((mainlineEventPools[gameStats.season] || []).includes(eventId) &&
@@ -931,7 +951,7 @@ function getActiveEffectsText() {
     if (d.trust  !== 0) parts.push(`信任度 ${d.trust}`);
     if (d.media  !== 0) parts.push(`媒体声望 ${d.media}`);
     if (d.fans   !== 0) parts.push(`球迷满意度 ${d.fans}`);
-    return parts.length ? parts.join('，') : null;
+    return parts.length ? euroSym(parts.join('，')) : null;   // euroSym：新界面「预算 -300w欧」→「预算 -€300万」
 }
 
 function showWeeklyReport(result1, result2) {
@@ -951,6 +971,12 @@ function showWeeklyReport(result1, result2) {
     const effectsHtml = effectsText
         ? `<div class="news-effects"><span class="news-effects-label">当前效果</span>：${effectsText}</div>`
         : '';
+    // 新界面：算好本周方针结算（例行消耗 + 方针 + 排名），关周报时入账（policyApplyWeekly）；
+    // 2026-12-25 用户要求周报上不再显示「本周结算」整块，数值照常结算
+    if (usesNewRules()) policyPrepareWeekly();
+    // 新界面·球员工资：打开周报时算好本周工资（显示一行「本周工资 −€X万」），关周报时 wagePayWeekly 按同一个数扣
+    if (usesNewRules()) wagePrepareWeekly();
+    const wageHtml = usesNewRules() ? wageWeeklyReportHtml() : '';
 
     matchResultModal.classList.add('weekly');
     matchResultText.innerHTML = `
@@ -971,6 +997,7 @@ function showWeeklyReport(result1, result2) {
             </div>
         </div>
         ${effectsHtml}
+        ${wageHtml}
         <div class="news-footer-rule"></div>
     `;
     matchResultModal.classList.remove('hidden');
@@ -981,11 +1008,13 @@ function resetAfterMatch() {
     decisionPoints = 0;
     updateDecisionPoints();
     resetEventBtns();
-    startMatchBtn.disabled = true;
+    if (usesNewRules()) policyAfterWeek(); // 新界面：赛后流程走完 → 检查是否出警戒议程卡（内部会刷新按钮）
+    refreshStartBtn();
 }
 
 function startNewSeason() {
     gameStats.season += 1;
+    injuryOnNewSeason();   // 新界面·伤病：休赛期伤停 −6 周、理疗团队合同到期
     // 欧战资格：上赛季前四进欧冠、第5~6进欧联，且未因 FFP 主动认罚放弃欧战
     // 上赛季拿到欧冠/欧联冠军 → 下赛季必定有欧冠小组赛资格（无视排名与禁赛）
     const prevRanking = gameStats.ranking;
@@ -1090,7 +1119,8 @@ function startNewSeason() {
     decisionPoints = 0;
     updateDecisionPoints();
     resetEventBtns();
-    startMatchBtn.disabled = true;
+    refreshStartBtn();
+    if (usesNewRules()) renderPolicyPanel(); // 方针与锁定跨赛季保留，只刷新周次
     eventOptions.classList.add('hidden');
     showSeasonIntro(gameStats.season, null);
 }
@@ -1172,9 +1202,9 @@ function getSeasonSettlement() {
     // FFP 主动认罚、放弃下赛季欧战（第一赛季 ffp 选项）专用结算文案：不提"下赛季欧冠资格"。
     // 第一赛季无欧战资格，wonUCL/wonUEL 必为 false，故此即认罚后的全部结算文案。
     if (gameStats.uclBanNextSeason && !wonUCL && !wonUEL) {
-        if (r === 1) return { budget: 1000, text: `AC Milan不负众望，${leadText}时隔多年，AC Milan再次举行了盛大的冠军游行！管理层因为这个赛季突出的成绩，增加了球队的预算。（球队预算+1000w）` };
-        if (r <= 4) return { budget: 500, text: 'AC Milan的最终成绩稳定在了联赛前四，虽然您可能有向前一步的目标，但以球队目前的状况来看，保住欧冠资格才是管理层的首要任务。管理层对球队的预算有了小幅度的上升。（球队预算+500w）' };
-        return { budget: 250, text: 'AC Milan最终的成绩稳定在了欧联区，球队有资格参加下赛季的欧洲联赛，在欧联中，球队仍然可以争取奖金和曝光度。管理层仍然希望球队每年都能踢上欧冠，这对于广告招商和球员签约具有正面影响。管理层给球队的预算小幅度上升了。（球队预算+250w）' };
+        if (r === 1) return { budget: 1000, text: `AC Milan不负众望，${leadText}时隔多年，AC Milan再次举行了盛大的冠军游行！遗憾的是，赛季初的认罚让这支冠军之师下赛季无缘欧战。管理层因为这个赛季突出的成绩，增加了球队的预算。（球队预算+1000w）` };
+        if (r <= 4) return { budget: 500, text: 'AC Milan的最终成绩稳定在了联赛前四。只可惜赛季初主动认罚，球队下赛季无缘欧战，这份成绩只能留给明年的自己证明。管理层对球队的表现还算满意，预算有了小幅度的上升。（球队预算+500w）' };
+        return { budget: 250, text: 'AC Milan最终的排名停在了联赛中上游。由于赛季初主动认罚，球队下赛季本就无缘欧战，管理层对这个排名并不苛责，你完成了这个赛季交付的任务。管理层给球队的预算小幅度上升了。（球队预算+250w）' };
     }
     if (r === 1) {
         if (wonUCL) return { budget: 2000, text: '您带领的AC Milan获得了双冠王！所向披靡的姿态和无懈可击的战术配合，使得你们同时将意甲冠军和欧冠冠军收入囊中。球队的影响力得到了极大扩张，教练摇身一变成了不可多得的名帅。管理层收到了多份广告商的合作报价，球队的预算也上升了。（球队预算+2000w）' };
@@ -1197,8 +1227,8 @@ function showSeasonSettlement() {
     const s = getSeasonSettlement();
     // 赛季结算奖励直接入账，不受低信任度减半影响（保证与文案数字一致）
     gameStats.budget += s.budget;
-    document.getElementById('budget').textContent = gameStats.budget + '万欧元';
-    renderMainlineCard('赛季结算', s.text, [{ text: '确认', onClick: proceedAfterSeason }]);
+    document.getElementById('budget').textContent = document.body.classList.contains('ui-old') ? gameStats.budget + '万欧元' : '€' + gameStats.budget + '万';   // 新界面 €X万
+    renderMainlineCard('赛季结算', euroSym(s.text), [{ text: '确认', onClick: proceedAfterSeason }]);   // 新界面「（球队预算+1000w）」→「+€1000万」
 }
 
 document.getElementById('season-result-continue').addEventListener('click', function() {
@@ -1221,7 +1251,7 @@ document.getElementById('season-result-continue').addEventListener('click', func
 
 function showSeasonTransition(completedSeason) {
     isSeasonTransition = true;
-    document.getElementById('match-result-title').textContent = `第 ${completedSeason} 赛季结束`;
+    document.getElementById('match-result-title').textContent = usesNewRules() ? `第${toChineseNum(completedSeason)}赛季结束` : `第 ${completedSeason} 赛季结束`;
     matchResultText.innerHTML = `
         <div class="season-end-note">
             <p>五个赛季中的第 ${completedSeason} 个已结束。</p>
@@ -1235,6 +1265,7 @@ function doSeasonEnd() {
     // 球员成长值每赛季自然 +1（上限10）
     for (const id of gameStats.signedPlayers) {
         initPlayerGrowth(id);
+        if (injurySkipsGrowth(id)) continue;   // 新界面：本赛季重伤过 → 不长
         gameStats.playerGrowth[id] = Math.min(10, gameStats.playerGrowth[id] + 1);
     }
     if (gameStats.ranking === 1) { gameStats.scudettoCount++; (gameStats.scudettoSeasons || (gameStats.scudettoSeasons = [])).push(gameStats.season); } // 本赛季联赛夺冠，累计意甲冠军数 + 记录夺冠赛季号（旧存档无此字段时兜底初始化）
@@ -1300,6 +1331,7 @@ function enterSeasonEndState() {
     seasonEndPending = true;
     startMatchBtn.textContent = '结束赛季';
     startMatchBtn.disabled = false;
+    if (usesNewRules()) renderPolicyPanel(); // 面板显示「本赛季联赛已结束」
 }
 
 // R38 赛季收尾：强制触发所有未展示的主线链式事件（如 euroNight2 → farewell），全部展示完再进入"结束赛季"待点击状态
@@ -1326,6 +1358,14 @@ closeResultBtn.addEventListener('click', function() {
         isSeasonTransition = false;
         startNewSeason();
         return;
+    }
+
+    // 新界面：周报上的本周结算在此入账（先于预警衰减；第 38 轮那一周同样结算）
+    if (usesNewRules()) {
+        policyApplyWeekly();
+        if (gameStats.gameEnded) return;
+        injuryWeekly();   // 球员伤病：伤停倒计时 / 复出 / 新伤（injury-system.js）
+        if (gameStats.gameEnded) return;
     }
 
     if (gameStats.round >= 38) {
@@ -1360,7 +1400,8 @@ function runPostMatchFlow() {
     pendingWarnings = getNewWarnings();
     if (gameStats.media > 80 && !gameStats.warningEventShown) {
         gameStats.warningEventShown = true;
-        pendingWarnings.push(statWarningEvents.find(e => e.key === 'mediaHigh'));
+        const mh = statWarningEvents.find(e => e.key === 'mediaHigh');
+        pendingWarnings.push(usesNewRules() ? { ...mh, note: POLICY_TEXT.mediaHighNote } : mh); // 新界面赛果数值不同，说明跟着换
     }
     showNextPendingWarning();
 }
@@ -1401,7 +1442,10 @@ document.getElementById('restart-game').addEventListener('click', function() {
 const SCUDETTO_SEASON_YEARS = { 1: '2018/2019', 2: '2019/2020', 3: '2020/2021', 4: '2021/2022', 5: '2022/2023' };
 // 第五赛季点击"结束赛季"后展示：正文按玩家任期内实际夺得意甲冠军的赛季生成差分文案
 function showAnnouncementCard() {
-    const years = (gameStats.scudettoSeasons || []).slice().sort((a, b) => a - b).map(s => SCUDETTO_SEASON_YEARS[s]).join('、');
+    // 公告卡在 doSeasonEnd 之前弹出，本赛季冠军此时还没记进 scudettoSeasons：按最终排名提前算进去（只用于文案，不写回状态）
+    const seasons = (gameStats.scudettoSeasons || []).slice();
+    if (gameStats.ranking === 1 && !seasons.includes(gameStats.season)) seasons.push(gameStats.season);
+    const years = seasons.sort((a, b) => a - b).map(s => SCUDETTO_SEASON_YEARS[s]).join('、');
     const p2 = years
         ? `我们感谢他在这个职位上多年以来的贡献，帮助AC米兰重返欧洲冠军联赛和赢得${years}赛季意甲联赛的冠军。`
         : '我们感谢他在这个职位上多年以来的贡献，帮助AC米兰重返欧洲冠军联赛。';
@@ -1426,9 +1470,15 @@ startMatchBtn.addEventListener('click', function() {
         doSeasonEnd();
         return;
     }
+    // 新界面：议程卡没处理完不能开赛（按钮本就禁用，这里兜底）；否则本周方针生效
+    if (usesNewRules()) {
+        const ps = ensurePolicyState();
+        if (ps && ps.agendaPending) { refreshStartBtn(); return; }
+    }
     startMatchBtn.disabled = true;
     weekForumReplies = []; // 本周开赛：清空论坛回复去重记录（本周两场不抽同一句）
   try {
+    if (usesNewRules()) policyOnWeekStart();
     const opponentName1 = drawOpponent();
     const matchResult1 = playRound(opponentName1);
     gameStats.round = Math.min(38, gameStats.round + 1);

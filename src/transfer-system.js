@@ -281,7 +281,7 @@ function uclGrowthWinBonus() {
     let sum = 0;
     for (const id of gameStats.signedPlayers) {
         const p = transferBuyPlayers.find(b => b.id === id);
-        if (p && p.uclTag) sum += playerGrowthOf(id);
+        if (p && p.uclTag && !injuryActive(id)) sum += playerGrowthOf(id);   // 伤停的不算（新界面）
     }
     return Math.min(UCL_GROWTH_CAP, sum * UCL_GROWTH_RATE);
 }
@@ -354,11 +354,19 @@ function openTransferMarket(slots, opts = {}) {
     // nego=各球员谈判状态（点「意向签约」在同窗口内跳转谈判）；visitsLeft=「亲自登门」本窗剩余次数
     // 亲自登门次数：简单=每窗一次；中等=每赛季一次（冬夏窗共享，赛季初重置 homeVisitUsed）；困难=全程仅一次（从不重置）
     const homeVisits = gameStats.difficulty === 'easy' ? 1 : (gameStats.homeVisitUsed ? 0 : 1);
-    tmState = { slots, initialSlots: slots, basePlayer: gameStats.player, purchased: new Set(), sold: new Set(), pool: opts.pool || drawTransferPool(), page: 0, windowTitle, nego: {}, visitsLeft: homeVisits };
-    document.getElementById('tm-season-label').textContent = opts.label || `转会市场 · 第${gameStats.season}赛季`;
+    // 新界面·球员工资：上个窗口及之后挂牌的出售在开窗这一刻生效（停付工资、转会费入账、数值效果）
+    const saleDone = usesNewRules() ? wageProcessPendingSales() : [];
+    tmState = { slots, initialSlots: slots, basePlayer: gameStats.player, purchased: new Set(), sold: new Set(), pool: opts.pool || drawTransferPool(), page: 0, windowTitle, nego: {}, visitsLeft: homeVisits,
+        baseWage: wageBill(), saleDone };   // wageBill 旧界面恒为 0
+    document.getElementById('tm-season-label').textContent = opts.label || tmSeasonLabel();
     document.getElementById('tm-window-title').textContent = windowTitle;
     renderTransferMarket();
     document.getElementById('transfer-market-modal').classList.remove('hidden');
+}
+
+// 表头眉题：新界面「转会市场 第三赛季」（空格 + 汉字），旧界面保留「转会市场 · 第3赛季」
+function tmSeasonLabel() {
+    return usesNewRules() ? `转会市场 第${toChineseNum(gameStats.season)}赛季` : `转会市场 · 第${gameStats.season}赛季`;   // 新界面赛季用汉字
 }
 
 // 冬季转会窗：优先列出所有已登场、未购买的核心球员（06=回归、07=马克杯标价），其余 NPC 填充
@@ -370,7 +378,7 @@ function openWinterTransferMarket() {
     const slots = 1 + (gameStats.winterSlotBonus || 0);
     openTransferMarket(slots, {
         pool: drawWinterPool(),
-        label: `转会市场 · 第${gameStats.season}赛季`,
+        label: tmSeasonLabel(),
         windowTitle: '冬季转会窗'
     });
 }
@@ -379,12 +387,14 @@ const TM_TAG_CLASS = { potential: 'tm-tag-potential', ready: 'tm-tag-ready', ris
 // 剩余名额 = 总名额 − 已成功签下数（谈判进行中/失败不占名额）
 function tmRemainingSlots() { return tmState.initialSlots - tmState.purchased.size; }
 
-function tmStatsHtml(p, cost) {
+// wage：新界面在身价下面多一行「周薪」（不传则按身价推算；旧界面不显示）
+function tmStatsHtml(p, cost, wage) {
     const labels = { player: '球员状态', fans: '球迷满意度', trust: '董事会信任度', media: '媒体声望' };
+    const wageHtml = usesNewRules() ? `<div class="tm-wage-line">周薪：€${wage != null ? wage : wageDefault(p)}万</div>` : '';
     return Object.entries(p.effects).map(([k, v]) => {
         const cls = v > 0 ? 'tm-stat-pos' : 'tm-stat-neg';
         return `<div>${labels[k] || k}：<span class="${cls}">${v > 0 ? '+' : ''}${v}</span></div>`;
-    }).join('') + `<div>身价：€${cost}万</div>`;
+    }).join('') + `<div>身价：€${cost}万</div>` + wageHtml;
 }
 function tmCardHeadHtml(p) {
     return `<div class="tm-card-header">
@@ -414,8 +424,9 @@ function tmRenderBuyCard(card, p) {
         btnHtml = `<button class="tm-sign-btn"${dis ? ' disabled' : ''}>${btnText}</button>`;
     }
     card.className = cardCls;
+    const wage = signed && usesNewRules() ? wageOfPlayer(p.id) : undefined;   // 已签下：显示谈判后的周薪
     card.innerHTML = `${tmCardHeadHtml(p)}
-        <div class="tm-card-stats">${tmStatsHtml(p, cost)}</div>
+        <div class="tm-card-stats">${tmStatsHtml(p, cost, wage)}</div>
         ${btnHtml}`;
     if (canStart) card.querySelector('.tm-sign-btn').addEventListener('click', () => tmStartNego(p));
 }
@@ -448,11 +459,20 @@ function renderSignNego() {
     const ready = intent >= NEG_THRESHOLD; // 达标即可「立刻签约」
     const inc20 = Math.round(p.cost * 0.20), inc50 = Math.round(p.cost * 0.50);
     const lastTxt = n.lastDelta != null ? `（上一步 意向 ${n.lastDelta > 0 ? '+' : ''}${n.lastDelta}）` : '';
+    const newRules = usesNewRules();
+    const wage = newRules ? tmNegoWage(p, n) : undefined;
+    const wageInc = newRules ? tmNegoWage(p, { wageRaise: (n.wageRaise || 0) + 1 }) - wage : 0;
     // 全部选项均列出；不满足条件的置灰(dis)，不隐藏
     const opts = [
         { opt: 'visit',       name: `亲自登门（意向→100）`,            sub: `“我想把你带到米兰。”（剩余：${tmState.visitsLeft}）`, dis: tmState.visitsLeft <= 0 },
         { opt: 'raise',       name: `提高报价（意向+${NEG_DELTA.raise}）`,    sub: `签约价 +20%（+€${inc20}万）`, dis: finalCost + inc20 > gameStats.budget },
         { opt: 'raiseBig',    name: `大幅提高报价（意向+${NEG_DELTA.raiseBig}）`, sub: `签约价 +50%（+€${inc50}万）`, dis: finalCost + inc50 > gameStats.budget },
+        // 新界面·球员工资：现在不花钱，以后每周多付（每次 +30% 原周薪，一次谈判最多 WAGE_RULES.raiseWage.max 次，到顶置灰）
+        ...(newRules ? [(() => {
+            const used = n.wageRaise || 0, max = WAGE_RULES.raiseWage.max, capped = used >= max;
+            return { opt: 'raiseWage', name: `提高薪资（意向+${WAGE_RULES.raiseWage.intent}）`,
+                     sub: capped ? `已到上限（${max}/${max} 次）` : `周薪 +${Math.round(WAGE_RULES.raiseWage.pct * 100)}%（+€${wageInc}万/周）（${used}/${max}）`, dis: capped };
+        })()] : []),
         { opt: 'talkChamp',   name: `话术谈判（意向+${NEG_DELTA.talkChamp}）`,  sub: `“你能在这里获得更多冠军。”`, dis: n.champUsed || !gameStats.lastSeasonWonUcl },
         { opt: 'talkStarter', name: `许诺首发位置（意向+${NEG_DELTA.talkStarter}）`, sub: `“我们会给你首发的位置。”`,   dis: n.starterUsed },
         { opt: 'intel',       name: `情报加持（意向+${NEG_DELTA.intel}）`,    sub: `“我们有关于你的其他消息。”`, dis: n.intelUsed || !tmHasIntel(p) }
@@ -478,7 +498,7 @@ function renderSignNego() {
         <div class="sn-body">
             <div class="sn-card">
                 ${tmCardHeadHtml(p)}
-                <div class="tm-card-stats">${tmStatsHtml(p, finalCost)}</div>
+                <div class="tm-card-stats">${tmStatsHtml(p, finalCost, wage)}</div>
                 <div class="tm-intent">
                     <div class="tm-intent-bar"><div class="tm-intent-fill${ready ? ' tm-intent-ok' : ''}" style="width:${intent}%"></div><div class="tm-intent-th" style="left:${NEG_THRESHOLD}%"></div></div>
                     <div class="tm-intent-label">意向 ${intent} / 100（达标线 ${NEG_THRESHOLD}）${lastTxt}</div>
@@ -518,6 +538,9 @@ function signNegoOption(opt) {
         const inc = Math.round(p.cost * 0.50);
         if (p.cost + n.extraOffer + inc > gameStats.budget) return;
         n.extraOffer += inc; delta = NEG_DELTA.raiseBig;
+    } else if (opt === 'raiseWage') {
+        if (!usesNewRules() || (n.wageRaise || 0) >= WAGE_RULES.raiseWage.max) return;
+        n.wageRaise = (n.wageRaise || 0) + 1; delta = WAGE_RULES.raiseWage.intent;
     } else if (opt === 'talkChamp') {
         if (n.champUsed || !gameStats.lastSeasonWonUcl) return;
         n.champUsed = true; delta = NEG_DELTA.talkChamp;
@@ -538,8 +561,14 @@ function tmFinalizeSign(p) {
     const n = tmState.nego[p.id];
     // 用过「许诺首发位置」且最终签下 → 记入 starterPromise（终端球员档案显示淡红「首发」）
     if (n && n.starterUsed && !gameStats.starterPromise.includes(p.id)) gameStats.starterPromise.push(p.id);
-    signPlayerFinal(p, p.cost + n.extraOffer);
+    signPlayerFinal(p, p.cost + n.extraOffer, usesNewRules() ? tmNegoWage(p, n) : undefined);
     closeSignNego();
+}
+
+// 新界面·球员工资：谈判后的周薪 = 按身价推算的周薪 ×（1 + 30% × 「提高薪资」次数），四舍五入
+function tmNegoWage(p, n) {
+    const base = wageDefault(p);
+    return Math.round(base * (1 + WAGE_RULES.raiseWage.pct * ((n && n.wageRaise) || 0)));
 }
 
 // 回到转会窗视图（未签球员的谈判进度保留，可再点「继续谈判」续上）
@@ -551,11 +580,15 @@ function closeSignNego() {
 }
 
 // 谈判成功签约：入队、扣最终成交价、加成、私信/新闻、决策记录
-function signPlayerFinal(p, finalCost) {
+function signPlayerFinal(p, finalCost, wage) {
     tmState.purchased.add(p.id);
     if (!gameStats.signedPlayers.includes(p.id)) gameStats.signedPlayers.push(p.id);
     if (!gameStats.purchasePrice) gameStats.purchasePrice = {};
     gameStats.purchasePrice[p.id] = finalCost; // 记实际成交价（含谈判加价），供消息60求购报价
+    if (wage != null) {                         // 新界面·球员工资：记下谈判后的周薪
+        if (!gameStats.playerWage) gameStats.playerWage = {};
+        gameStats.playerWage[p.id] = wage;
+    }
     initPlayerGrowth(p.id); // 签下即设初始成长值（老将5/青年1）
     if (signDMTrigger[p.id]) deliverEmail(signDMTrigger[p.id]); // 签下 → 其本人私信
     if (p.id === 'maestro' && !gameStats.news01Done) gameStats.news01Pending = true;
@@ -567,9 +600,10 @@ function signPlayerFinal(p, finalCost) {
     Object.entries(p.effects).forEach(([k, v]) => updateStat(k, v));
     choiceHistory.push({
         round: gameStats.round, eventName: '转会引援',
-        optionText: `签下${p.name}（成交价 €${finalCost}万）`,
+        optionText: `签下${p.name}（成交价 €${finalCost}万${wage != null ? `，周薪 €${wage}万` : ''}）`,
         effects: p.effects, roundLabel: tmState.windowTitle, kind: 'special'
     });
+    renderWageReadout(); // 新界面：主界面周薪读数（旧界面内部直接返回）
 }
 
 function renderTransferMarket() {
@@ -577,6 +611,12 @@ function renderTransferMarket() {
     document.getElementById('tm-slots').textContent = `${tmRemainingSlots()}/${tmState.initialSlots}`;
     document.getElementById('tm-strength-before').textContent = tmState.basePlayer;
     document.getElementById('tm-strength-after').textContent = Math.max(0, Math.min(100, gameStats.player));
+    // 新界面·球员工资：表头「周薪总额 开窗时 → 现在」（旧界面一直隐藏）
+    const wageChip = document.getElementById('tm-wage-chip');
+    if (wageChip) {
+        wageChip.classList.toggle('hidden', !usesNewRules());
+        if (usesNewRules()) document.getElementById('tm-wage').textContent = `€${tmState.baseWage || 0}万 → €${wageBill()}万`;
+    }
 
     // 可签入球员：每页 4 名；不足 4 张补「空占位卡」，保证每页面板高度一致
     const buyEl = document.getElementById('tm-buy-players');
@@ -615,6 +655,7 @@ function renderTransferMarket() {
     // 可出售套现
     const sellEl = document.getElementById('tm-sell-players');
     sellEl.innerHTML = '';
+    if (usesNewRules()) { renderSellRowsNew(sellEl); return; }
     transferSellPlayers.forEach(p => {
         const sold = tmState.sold.has(p.id);
         const gain = p.effects.budget;
@@ -641,6 +682,47 @@ function renderTransferMarket() {
                     if (k === 'budget') updateBudget(v);
                     else updateStat(k, v);
                 });
+                renderTransferMarket();
+            });
+        }
+        sellEl.appendChild(row);
+    });
+}
+
+// 新界面「可出售套现」：整局只能卖一次；点了只是挂牌，下个转会窗开启时才离队（届时回收预算、扣数值、停付老合同周薪）；
+// 已经没有下一个转会窗（第五赛季冬窗或其后）时不再接受挂牌。上方提示条列出本窗刚生效的挂牌。
+function renderSellRowsNew(sellEl) {
+    const labels = { player: '球员状态', fans: '球迷满意度', trust: '董事会信任度' };
+    // 2026-12-25 用户：最后一个转会窗也能出售（与手机球员页一致；之后没有转会窗，自然不会生效，不加提示）
+    if (tmState.saleDone && tmState.saleDone.length) {
+        const note = document.createElement('div');
+        note.className = 'tm-sale-note';
+        note.textContent = '出售生效：' + tmState.saleDone.map(d => `${d.name}离队，回收 €${d.price}万`).join('；');
+        sellEl.appendChild(note);
+    }
+    transferSellPlayers.forEach(p => {
+        const sold = (gameStats.squadSold || []).includes(p.id);
+        const listed = wageIsListed('squad', p.id);
+        const gain = p.effects.budget;
+        const side = Object.entries(p.effects).filter(([k]) => k !== 'budget')
+            .map(([k, v]) => `${labels[k] || k}${v > 0 ? '+' : ''}${v}`).join('，');
+        const oldWage = WAGE_RULES.oldContracts[p.id] && gameStats.season >= WAGE_RULES.oldContractsFromSeason ? WAGE_RULES.oldContracts[p.id] : 0;
+        const effTxt = `回收€${gain}万${side ? '，' + side : ''}${oldWage ? `，周薪−${oldWage}` : ''}`;
+        let btn, sub, cls = 'tm-sell-row';
+        if (sold) { btn = '<button class="tm-sell-btn" disabled>已出售</button>'; sub = effTxt; cls += ' tm-sold'; }
+        else if (listed) { btn = '<button class="tm-sell-btn" disabled>出售中</button>'; sub = `下个转会窗离队（${effTxt}）`; cls += ' tm-listed-row'; }
+        else { btn = '<button class="tm-sell-btn">意向出售</button>'; sub = `下个转会窗生效：${effTxt}`; }
+        const row = document.createElement('div');
+        row.className = cls;
+        row.innerHTML = `
+            <div class="tm-sell-info">
+                <div class="tm-sell-name">${p.name}</div>
+                <div class="tm-sell-effect">${sub}</div>
+            </div>
+            ${btn}`;
+        if (!sold && !listed) {
+            row.querySelector('.tm-sell-btn').addEventListener('click', () => {
+                wageListSale('squad', p.id, gain, p.name);
                 renderTransferMarket();
             });
         }
@@ -679,6 +761,55 @@ function negBadge(delta) {
     return { cls: 'neg-badge-tan', text: `意向 +${delta}` };
 }
 
+// 新界面·球员工资：续约选项带 wage {fee, weekly} 时，用「签字费 + 周薪」代替一次性 budget（旧界面仍用 budget）；
+// 都只记作待结算，只有续约成功才生效（签字费扣预算、周薪累加进 gameStats.wageExtra）
+function negUsesWage(opt) { return !!(opt && opt.wage && usesNewRules()); }
+// 谈判金额写法（只改渲染层）：新界面 €X万（带符号时用 + / −），旧界面保持原来的 Xw / -Xw
+function negAmt(v, signed) {
+    if (!usesNewRules()) return `${signed && v > 0 ? '+' : ''}${v}w`;
+    const s = v < 0 ? '−' : (signed && v > 0 ? '+' : '');
+    return `${s}€${Math.abs(v)}万`;
+}
+function negMoneyBadges(opt) {
+    if (negUsesWage(opt)) return [
+        { cls: 'neg-badge-red', text: `签字费 ${negAmt(-opt.wage.fee, true)}` },
+        { cls: 'neg-badge-red', text: `周薪 ${negAmt(opt.wage.weekly, true)}` }
+    ];
+    if (opt.budget) return [{ cls: opt.budget < 0 ? 'neg-badge-red' : 'neg-badge-green', text: `预算 ${negAmt(opt.budget, true)}` }];
+    return [];
+}
+function negPendMoney(st, opt) {
+    if (negUsesWage(opt)) { st.pendFee = (st.pendFee || 0) + opt.wage.fee; st.pendWage = (st.pendWage || 0) + opt.wage.weekly; }
+    else if (opt.budget) st.pendBudget += opt.budget;
+}
+function negPendParts(st) {
+    const parts = [];
+    if (st.pendBudget) parts.push(`预算 ${negAmt(st.pendBudget, true)}`);
+    if (st.pendFee) parts.push(`签字费 ${negAmt(-st.pendFee, true)}`);
+    if (st.pendWage) parts.push(`周薪 ${negAmt(st.pendWage, true)}`);
+    return parts;
+}
+// 续约成功：签字费并入一次性预算（结算效果 eff），周薪涨幅在效果入账时由 negApplyWage 记进 wageExtra
+function negAddFee(st, eff) {
+    if (st.pendFee) eff.budget = (eff.budget || 0) - st.pendFee;
+}
+function negApplyWage(st) {
+    if (!st.pendWage) return;
+    gameStats.wageExtra = (gameStats.wageExtra || 0) + st.pendWage;
+    renderWageReadout();
+}
+// 新界面·续约超预算置灰：已承诺的签字费 / 一次性预算支出 + 本选项的花费 > 当前预算 → 不可点。
+// 返回与 options 同序的布尔数组；若本回合全部选项都付不起，则一个都不灰（防卡死，超出部分由 updateBudget 记欠薪）
+function negOverBudgetFlags(st, options) {
+    if (!usesNewRules()) return options.map(() => false);
+    const committed = (st.pendFee || 0) + Math.max(0, -(st.pendBudget || 0));
+    const flags = options.map(opt => {
+        const cost = negUsesWage(opt) ? opt.wage.fee : Math.max(0, -(opt.budget || 0));
+        return cost > 0 && committed + cost > gameStats.budget;
+    });
+    return flags.every(Boolean) ? options.map(() => false) : flags;
+}
+
 function startNextNegotiation() {
     if (pendingNegotiations.length === 0) { resetAfterMatch(); return; }
     const key = pendingNegotiations.shift();
@@ -686,11 +817,17 @@ function startNextNegotiation() {
     openNegotiation(key);
 }
 
+// 谈判页眉题：新界面「续约谈判 第N赛季」（空格），旧界面保留「续约谈判 · 第N赛季」
+function negSeasonTitle() {
+    const s = toChineseNum(gameStats.season);
+    return usesNewRules() ? `续约谈判 第${s}赛季` : `续约谈判 · 第${s}赛季`;
+}
+
 function openNegotiation(key) {
     const sc = negotiationScripts[key];
     negState = { key, round: 0, value: sc.start, lastDelta: null, pendBudget: 0 };
     negShowChrome(true);
-    document.getElementById('neg-title').textContent = `续约谈判 · 第${toChineseNum(gameStats.season)}赛季`;
+    document.getElementById('neg-title').textContent = negSeasonTitle();
     document.getElementById('neg-subtitle').textContent = sc.sub;
     renderNegotiation();
     document.getElementById('negotiation-modal').classList.remove('hidden');
@@ -725,28 +862,31 @@ function renderNegotiation() {
     // 当前剩余预算：仅第四赛季两位（多纳鲁马/恰尔汗奥卢）的谈判显示（与选项「预算 ±Nw」同单位，便于对照；承诺预算续约成功后才扣，此处不预减）
     document.getElementById('neg-budget').innerHTML =
         ['donnarumma', 'calhanoglu'].includes(negState.key)
-            ? `<span class="neg-budget-label">当前剩余预算</span><span class="neg-budget-val">${gameStats.budget}w</span>` : '';
+            ? `<span class="neg-budget-label">当前剩余预算</span><span class="neg-budget-val">${negAmt(gameStats.budget, false)}</span>` : '';
     // 谈判中已承诺的预算（续约成功后才结算，拉锯/破裂不扣）
     const pendEl = document.getElementById('neg-pending');
-    pendEl.textContent = negState.pendBudget ? `续约成功后，待结算：预算 ${negState.pendBudget > 0 ? '+' : ''}${negState.pendBudget}w` : '';
+    const pendParts = negPendParts(negState);
+    pendEl.textContent = pendParts.length ? `续约成功后，待结算：${pendParts.join('，')}` : '';
 
     const oc = document.getElementById('neg-options');
     oc.innerHTML = '';
-    rd.options.forEach(opt => {
+    const over = negOverBudgetFlags(negState, rd.options);
+    rd.options.forEach((opt, i) => {
         // 引号台词作为灰色小字显示在选项动作文字下方
         const qi = opt.text.indexOf('“');
         const action = qi >= 0 ? opt.text.slice(0, qi).trim() : opt.text;
         const quote = qi >= 0 ? opt.text.slice(qi) : '';
-        const badges = [];
-        if (opt.budget) badges.push({ cls: opt.budget < 0 ? 'neg-badge-red' : 'neg-badge-green', text: `预算 ${opt.budget > 0 ? '+' : ''}${opt.budget}w` });
+        const badges = negMoneyBadges(opt);
         const ib = negBadge(opt.delta);
         badges.push({ cls: ib.cls, text: ib.text });
         const b = document.createElement('button');
         b.className = 'neg-option';
         b.innerHTML = `<div class="neg-opt-text">${action}</div>`
             + (quote ? `<div class="neg-opt-quote">${quote}</div>` : '')
-            + `<div class="neg-opt-badges">${badges.map(x => `<span class="neg-opt-badge ${x.cls}">${x.text}</span>`).join('')}</div>`;
-        b.addEventListener('click', () => negChoose(opt));
+            + `<div class="neg-opt-badges">${badges.map(x => `<span class="neg-opt-badge ${x.cls}">${x.text}</span>`).join('')}</div>`
+            + (over[i] ? '<div class="neg-opt-nofund">预算不足</div>' : '');
+        if (over[i]) b.disabled = true;
+        else b.addEventListener('click', () => negChoose(opt));
         oc.appendChild(b);
     });
 }
@@ -754,7 +894,7 @@ function renderNegotiation() {
 function negChoose(opt) {
     negState.value = Math.max(0, Math.min(100, negState.value + opt.delta));
     negState.lastDelta = opt.delta;
-    if (opt.budget) negState.pendBudget += opt.budget;
+    negPendMoney(negState, opt);
     negState.round++;
     if (negState.round >= 4) { showNegFeedback(); return; }
     renderNegotiation();
@@ -791,12 +931,15 @@ function showNegFeedback() {
     // 续约成功才结算已承诺的预算（拉锯/破裂不扣报价预算）
     const eff = { ...fb.effects };
     if (zone === 'renew' && negState.pendBudget) eff.budget = (eff.budget || 0) + negState.pendBudget;
+    if (zone === 'renew') negAddFee(negState, eff);   // 新界面：签字费（周薪涨幅在确认时记入）
+    const st = negState;
     btn.addEventListener('click', () => {
         Object.entries(eff).forEach(([k, val]) => updateStat(k, val));
+        if (zone === 'renew') negApplyWage(st);
         choiceHistory.push({
             round: gameStats.round,
             eventName: `续约谈判·${sc.name}`,
-            optionText: { renew: '成功续约', tug: '谈判拉锯，暂时留队', break: '谈判破裂，球员离队' }[zone],
+            optionText: { renew: '成功续约', tug: '谈判拉锯，暂时留队', break: '谈判破裂，球员离队' }[zone] + (zone === 'renew' && st.pendWage ? `（周薪 +€${st.pendWage}万）` : ''),
             effects: eff,
             kind: 'special'
         });
@@ -822,15 +965,14 @@ function negShowChrome(show) {
 function openDonnaNego() {
     donnaState = { nodeId: donnaNego.root, intent: donnaNego.start, round: 1, pendBudget: 0, pendPlayer: 0, lastIntent: null };
     negShowChrome(true);
-    document.getElementById('neg-title').textContent = `续约谈判 · 第${toChineseNum(gameStats.season)}赛季`;
+    document.getElementById('neg-title').textContent = negSeasonTitle();
     document.getElementById('neg-subtitle').textContent = donnaNego.subtitle;
     renderDonnaNego();
     document.getElementById('negotiation-modal').classList.remove('hidden');
 }
 
 function donnaOptBadges(opt) {
-    const badges = [];
-    if (opt.budget) badges.push({ cls: opt.budget < 0 ? 'neg-badge-red' : 'neg-badge-green', text: `预算 ${opt.budget > 0 ? '+' : ''}${opt.budget}w` });
+    const badges = negMoneyBadges(opt);
     if (opt.player) badges.push({ cls: opt.player < 0 ? 'neg-badge-red' : 'neg-badge-green', text: `球员状态 ${opt.player > 0 ? '+' : ''}${opt.player}` });
     badges.push({ cls: opt.intent >= 0 ? 'neg-badge-green' : 'neg-badge-red', text: `意向 ${opt.intent >= 0 ? '+' : ''}${opt.intent}` });
     return badges.map(b => `<span class="neg-opt-badge ${b.cls}">${b.text}</span>`).join('');
@@ -855,16 +997,16 @@ function renderDonnaNego() {
 
     // 当前剩余预算（与选项徽章同单位；谈判承诺预算成功后才扣，此处不预减）
     document.getElementById('neg-budget').innerHTML =
-        `<span class="neg-budget-label">当前剩余预算</span><span class="neg-budget-val">${gameStats.budget}w</span>`;
+        `<span class="neg-budget-label">当前剩余预算</span><span class="neg-budget-val">${negAmt(gameStats.budget, false)}</span>`;
     const pendEl = document.getElementById('neg-pending');
-    const parts = [];
-    if (donnaState.pendBudget) parts.push(`预算 ${donnaState.pendBudget > 0 ? '+' : ''}${donnaState.pendBudget}w`);
+    const parts = negPendParts(donnaState);
     if (donnaState.pendPlayer) parts.push(`球员状态 ${donnaState.pendPlayer > 0 ? '+' : ''}${donnaState.pendPlayer}`);
     pendEl.textContent = parts.length ? `谈判成功后，待结算：${parts.join('，')}` : '';
 
     const oc = document.getElementById('neg-options');
     oc.innerHTML = '';
-    node.options.forEach(opt => {
+    const over = negOverBudgetFlags(donnaState, node.options);
+    node.options.forEach((opt, i) => {
         // 拆分：引号台词作为灰色小字显示在选项主文字下方
         const qi = opt.text.indexOf('“');
         const action = qi >= 0 ? opt.text.slice(0, qi).trim() : opt.text;
@@ -873,8 +1015,10 @@ function renderDonnaNego() {
         btn.className = 'neg-option';
         btn.innerHTML = `<div class="neg-opt-text">${action}</div>`
             + (quote ? `<div class="neg-opt-quote">${quote}</div>` : '')
-            + `<div class="neg-opt-badges">${donnaOptBadges(opt)}</div>`;
-        btn.addEventListener('click', () => donnaChoose(opt));
+            + `<div class="neg-opt-badges">${donnaOptBadges(opt)}</div>`
+            + (over[i] ? '<div class="neg-opt-nofund">预算不足</div>' : '');
+        if (over[i]) btn.disabled = true;
+        else btn.addEventListener('click', () => donnaChoose(opt));
         oc.appendChild(btn);
     });
 }
@@ -882,7 +1026,7 @@ function renderDonnaNego() {
 function donnaChoose(opt) {
     donnaState.intent = Math.max(0, Math.min(100, donnaState.intent + opt.intent));
     donnaState.lastIntent = opt.intent;
-    if (opt.budget) donnaState.pendBudget += opt.budget;
+    negPendMoney(donnaState, opt);
     if (opt.player) donnaState.pendPlayer += opt.player;
     if (opt.end) { settleDonnaNego(opt.end); return; }
     if (opt.next) { donnaState.nodeId = opt.next; donnaState.round++; renderDonnaNego(); return; }
@@ -902,6 +1046,8 @@ function settleDonnaNego(forced) {
         outcome = 'renew'; title = '续约成功！';
         text = '多纳鲁马在新合同上签下名字，戴上了米兰的队长袖标。这一场转会风波以高额代价平息了。';
         if (donnaState.pendBudget) eff.budget = donnaState.pendBudget;
+        negAddFee(donnaState, eff);       // 新界面：签字费并入预算
+        negApplyWage(donnaState);         // 新界面：周薪涨幅
         if (donnaState.pendPlayer) eff.player = donnaState.pendPlayer;
         eff.fans = 8; eff.trust = 4;
     } else if (v >= 40) {
@@ -918,7 +1064,8 @@ function settleDonnaNego(forced) {
     Object.entries(eff).forEach(([k, val]) => { if (val) updateStat(k, val); });
     choiceHistory.push({
         round: gameStats.round, eventName: '续约谈判·多纳鲁马',
-        optionText: { sold: '收转会费放人', renew: '成功续约并任命队长', tug: '未谈拢，自由身离队', break: '谈判破裂离队' }[outcome],
+        optionText: { sold: '收转会费放人', renew: '成功续约并任命队长', tug: '未谈拢，自由身离队', break: '谈判破裂离队' }[outcome]
+            + (outcome === 'renew' && donnaState.pendWage ? `（周薪 +€${donnaState.pendWage}万）` : ''),
         effects: eff, kind: 'special'
     });
     negShowChrome(false); // 结算页去掉空发言框与意向条

@@ -149,6 +149,16 @@ let gameStats = {
     deadEndDone: false,
     godByeDone: false,
     lastMatchLost: false,
+    policyState: null,   // 新界面·方针/议程卡状态（src/policy-system.js 的 ensurePolicyState 按需补齐；旧界面不用）
+    // —— 新界面·球员工资（src/policy-system.js「球员工资」；旧界面不用）——
+    playerWage: {},      // 已签球员谈判后周薪 id→万欧/周（签约成交时记；没记的按 WAGE_RULES 推算）
+    wageExtra: 0,        // 续约涨薪累计（恰尔汗奥卢 / 多纳鲁马续约成功后的周薪 +20/+40…）
+    wageArrears: 0,      // 连续欠薪周数（付清即清零）
+    pendingSales: [],    // 已挂牌、下个转会窗才生效的出售 [{kind:'player'|'squad', id, price, s, r}]
+    squadSold: [],       // 已生效的「可出售套现」（高薪老将 / 球迷宠儿）id：整局只能卖一次
+    injuryState: null,   // 新界面·球员伤病状态（src/injury-system.js 的 ensureInjuryState 按需补齐；旧界面不用）
+    wageShortKey: 0,     // 最近一个已计欠薪的「周」（赛季×100+轮次）：同一周多次扣款不足只算一个欠薪周
+    photoBySeason: {},   // 新界面·名片相框每赛季随机的照片编号 {1:'05', 2:'13', …}（updateDeskPhoto 懒选；旧界面不用）
     shownWarnings: {
         trustCrisis: false, trustCritical: false,
         mediaCrisis: false, mediaCritical: false,
@@ -570,7 +580,7 @@ function simulateOtherMatches(excludedOpponentName) {
 }
 
 function getWinRate(category) {
-    const statusBonus = (gameStats.player - 50) / 250;
+    const statusBonus = (gameStats.player - injuryLoad() - 50) / 250;   // 新界面：伤停折损（injury-system.js；旧界面恒 0）
     let difficultyBonus = 0;
     if (gameStats.difficulty === 'easy') {
         difficultyBonus = 0.12;
@@ -592,7 +602,7 @@ function updateScoreboard() {
     document.getElementById('round').textContent = Number.isFinite(gameStats.round) ? gameStats.round : 0;
     const directorSeasonEl = document.getElementById('director-season');
     const directorRoundEl = document.getElementById('director-round');
-    if (directorSeasonEl) directorSeasonEl.textContent = Number.isFinite(gameStats.season) ? gameStats.season : 1;
+    if (directorSeasonEl) directorSeasonEl.textContent = toChineseNum(Number.isFinite(gameStats.season) ? gameStats.season : 1);   // 名片只在新界面：「第 一 赛季」用汉字
     if (directorRoundEl) directorRoundEl.textContent = Number.isFinite(gameStats.round) ? gameStats.round : 0;
     const slashEl = document.querySelector('#round-value .slash');
     if (slashEl) {
@@ -635,6 +645,30 @@ function updateScoreboard() {
     setCrest('last-score-home-crest', hasMatch ? 'AC Milan' : null);
     setCrest('last-score-away-crest', hasMatch ? gameStats.lastOpponentDisplay : null);
     updateSuspicionCard();
+    if (typeof renderPolicyPanel === 'function') renderPolicyPanel(); // 新界面方针面板（周次标签、预计结算随排名变化）
+    updateDeskPhoto();
+}
+
+// 新界面名片左侧相框：每赛季随机一张（assets/photos/01–20.jpg，CSS 始终盖毛玻璃）。
+// 结果存 gameStats.photoBySeason[赛季] = '05'，随存档走——同赛季、读档后都不变；
+// 本局用过的先排除（5 个赛季 < 20 张，正常不会重复），万一用尽也至少避开上一赛季。
+// 懒选：每次 updateScoreboard 时检查本赛季有没有选过（新游戏 / 新赛季 / 旧存档读入都会走到这里）。
+const DESK_PHOTO_COUNT = 20;
+function updateDeskPhoto() {
+    const img = document.querySelector('.desk .deco-photo-img');
+    if (!img || document.body.classList.contains('ui-old')) return;   // 旧界面（= !usesNewRules()）不显示相框，也不写存档字段
+    const season = Number.isFinite(gameStats.season) ? gameStats.season : 1;
+    if (!gameStats.photoBySeason || typeof gameStats.photoBySeason !== 'object') gameStats.photoBySeason = {};
+    const map = gameStats.photoBySeason;
+    if (!map[season]) {
+        const all = Array.from({ length: DESK_PHOTO_COUNT }, (_, i) => String(i + 1).padStart(2, '0'));
+        const used = new Set(Object.values(map));
+        let pool = all.filter(id => !used.has(id));
+        if (!pool.length) pool = all.filter(id => id !== map[season - 1]);
+        map[season] = pool[Math.floor(Math.random() * pool.length)];
+    }
+    const src = `assets/photos/${map[season]}.jpg`;
+    if (img.getAttribute('src') !== src) img.setAttribute('src', src);
 }
 
 // 红鸟的不满：仅第五赛季显示，点亮 suspicion 个红点
@@ -680,6 +714,7 @@ function playRound(opponentName) {
         result = 'loss';
     }
 
+    const newRules = typeof usesNewRules === 'function' && usesNewRules();
     let score;
     if (result === 'win') {
         const ourGoals = 1 + Math.floor(Math.random() * 4);        // 1–4
@@ -692,10 +727,12 @@ function playRound(opponentName) {
         if (opponentName === '国际米兰') {
             gameStats.derbyWinEventPending = true;
         }
-        if (gameStats.media > 80) {
-            updateStat('fans', 10);
-        } else {
-            updateStat('fans', 5);
+        if (!newRules) {
+            if (gameStats.media > 80) {
+                updateStat('fans', 10);
+            } else {
+                updateStat('fans', 5);
+            }
         }
     } else if (result === 'draw') {
         const goals = Math.floor(Math.random() * 3);
@@ -703,7 +740,7 @@ function playRound(opponentName) {
         gameStats.points += 1;
         opponent.points += 1;
         gameStats.consecutiveNonWins += 1;
-        if (gameStats.media > 80) {
+        if (!newRules && gameStats.media > 80) {
             updateStat('fans', -5);
         }
     } else {
@@ -720,12 +757,16 @@ function playRound(opponentName) {
         if (opponentName === '国际米兰') {
             gameStats.derbyLossEventPending = true;
         }
-        if (gameStats.media > 80) {
-            updateStat('fans', -10);
-        } else {
-            updateStat('fans', -5);
+        if (!newRules) {
+            if (gameStats.media > 80) {
+                updateStat('fans', -10);
+            } else {
+                updateStat('fans', -5);
+            }
         }
     }
+    // 新界面：赛果 → 球迷（胜+2/负−2，媒体>80 时加倍），连胜/连败 → 媒体（见 POLICY_RULES.match / streak）
+    if (newRules) policyMatchEffects(result);
 
     const ourTeam = getTeamByName('AC Milan');
     ourTeam.points = gameStats.points;
@@ -786,6 +827,11 @@ function formatEffects(effects) {
         const delta = effects[stat];
         const sign = delta > 0 ? '+' : '';
         const name = statNames[stat] || stat;
+        // 新界面金额统一写成 €X万（旧界面保持「预算-500」原样）
+        if (stat === 'budget' && typeof usesNewRules === 'function' && usesNewRules()) {
+            parts.push(`${name}${delta > 0 ? '+' : '-'}€${Math.abs(delta)}万`);
+            continue;
+        }
         parts.push(`${name}${sign}${delta}`);
     }
     return parts.join(', ');
@@ -900,8 +946,7 @@ function showSeasonIntro(season, difficulty) {
         return;
     }
     pendingDifficulty = difficulty;
-    document.getElementById('season-intro-title').textContent =
-        typeof intro.title === 'function' ? intro.title() : intro.title;
+    document.getElementById('season-intro-title').textContent = seasonTitleText(intro);
 
     renderTaskList(document.getElementById('season-intro-tasks'), intro);
 
@@ -919,6 +964,12 @@ function showSeasonIntro(season, difficulty) {
     if (season === 2) { deliverEmail('bobanArrival'); deliverEmail('directorRole'); }
 }
 
+// 赛季任务标题（开场卡 / 赛季任务面板共用）：新界面把「第一赛季·废墟上的人」的点换成空格，旧界面原样
+function seasonTitleText(intro) {
+    const t = typeof intro.title === 'function' ? intro.title() : intro.title;
+    return document.body.classList.contains('ui-old') ? t : String(t).replace(/\s*·\s*/, ' ');
+}
+
 function renderSeasonTasksPanel() {
     const season = gameStats.season;
     const intro = seasonIntros[season];
@@ -926,10 +977,10 @@ function renderSeasonTasksPanel() {
     const listEl = document.getElementById('season-tasks-list');
 
     if (!intro) {
-        titleEl.textContent = `第${season}赛季`;
+        titleEl.textContent = usesNewRules() ? `第${toChineseNum(season)}赛季` : `第${season}赛季`;
         listEl.innerHTML = '<p class="no-tasks-note">本赛季暂无主线任务。</p>';
     } else {
-        titleEl.textContent = typeof intro.title === 'function' ? intro.title() : intro.title;
+        titleEl.textContent = seasonTitleText(intro);
         renderTaskList(listEl, intro);
     }
     // 必要的支持=可选任务：未完成则跨赛季常驻「赛季任务」（任意赛季都显示）；完成后仅在原赛季(2/3)显示「已完成」
@@ -959,7 +1010,8 @@ function renderSupportTask(listEl) {
 
     const header = document.createElement('div');
     header.className = 'support-task-header';
-    header.textContent = `为兹拉坦获得支持点${done ? ' · 已完成' : ''}`;
+    // 完成态：新界面「为兹拉坦获得支持点 ·（已完成）」，旧界面保留「 · 已完成」
+    header.textContent = `为兹拉坦获得支持点${done ? (document.body.classList.contains('ui-old') ? ' · 已完成' : ' ·（已完成）') : ''}`;
     box.appendChild(header);
     box.appendChild(buildSupportDots());
 
@@ -991,7 +1043,9 @@ function applyZlatanSupport(option) {
     });
 }
 
-document.getElementById('show-tasks-btn').addEventListener('click', function() {
+// 「赛季任务」：旧界面在底部按钮行；新界面在底栏第四格（原魔力电话位）。保留判空以防某版界面缺这个按钮
+const showTasksBtn = document.getElementById('show-tasks-btn');
+if (showTasksBtn) showTasksBtn.addEventListener('click', function() {
     renderSeasonTasksPanel();
     document.getElementById('season-tasks-modal').classList.remove('hidden');
 });
@@ -1019,6 +1073,9 @@ function updateStat(statName, delta) {
         updateBudget(delta);
         return;
     }
+
+    // 新界面：80 以上涨幅减半（软上限，见 POLICY_RULES.softCap）
+    if (delta > 0 && typeof usesNewRules === 'function' && usesNewRules()) delta = policySoftCap(gameStats[statName], delta);
 
     if (delta !== 0) {
         showStatChange(statName, delta);
@@ -1150,7 +1207,15 @@ function saveTomorrowStats() {
     try { localStorage.setItem(TOMORROW_STATS_KEY, JSON.stringify({ s: gameStats.scudettoCount, u: gameStats.uclTitleCount })); } catch {}
 }
 function getTomorrowStats() {
-    try { return JSON.parse(localStorage.getItem(TOMORROW_STATS_KEY)); } catch { return null; }
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem(TOMORROW_STATS_KEY)); } catch { v = null; }
+    // 新界面图鉴开放全部结局：未达成「明天」就没有快照 → 预览时按触发门槛（4 意甲 / 2 欧冠）示意，
+    // 避免拿当前这局的 0 冠或 undefined 去填文案。旧界面 / 正式触发结局时行为不变。
+    if (galleryPreview && usesNewRules()) {
+        const ok = n => Number.isFinite(n);
+        v = { s: (v && ok(v.s)) ? v.s : 4, u: (v && ok(v.u)) ? v.u : 2 };
+    }
+    return v;
 }
 
 function getAchievedEndings() {
@@ -1166,16 +1231,41 @@ function recordAchievedEnding(key) {
     }
 }
 
+// 新界面：叙事 / 动态文本里的金额统一成 € 写法（数字可带千分位逗号、与单位间可有空格；正负号留在 € 前面）：
+//   「X万欧元 / X亿欧元」→「€X万 / €X亿」；「X 欧元」→「€X」；「Xw / Xw欧 / Xw 欧 / Xw欧元」→「€X万」（「-500w」→「-€500万」）。
+// w 后面紧跟英文字母时不算（如「02 winger_pt」）。旧界面原样返回。
+// 只在渲染点调用（随机事件 / 新闻 / 预警说明、周报当前效果、赛季结算、赛季任务、邮件正文、私信气泡与回复代价、决策记录备注），内容源文件不改。
+// 没有阿拉伯数字的（如「五欧元」「一千万欧」「欧元区」）不动。
+function euroSym(s) {
+    if (typeof s !== 'string' || document.body.classList.contains('ui-old')) return s;
+    return s.replace(/(\d[\d,]*(?:\.\d+)?)\s*(?:(万|亿)\s*欧元|欧元|(w)(?![A-Za-z])(?:\s*欧元?)?)/g,
+        (m, n, u, w) => '€' + n + (u || (w ? '万' : '')));
+}
+
 // 更新预算
 function updateBudget(delta) {
     if (delta > 0 && gameStats.trust > 0 && gameStats.trust < 15) {
         delta = Math.floor(delta / 2);
     }
+    // 新界面：预算不会变负——任何扣款只扣到 0，差额记欠薪（policy-system 的 wageRecordShortfall；同一周只算一次，
+    // 连续欠薪 ≥4 周才触发 budgetCrash）。旧界面走下面原逻辑不变
+    if (delta < 0 && typeof usesNewRules === 'function' && usesNewRules() && gameStats.budget + delta < 0) {
+        const paid = Math.max(0, gameStats.budget);
+        if (paid > 0) showVariableChange('budget', `−€${paid}万`, false);
+        gameStats.budget -= paid;
+        document.getElementById('budget').textContent = '€' + gameStats.budget + '万';
+        wageRecordShortfall(-delta - paid, `一笔 €${-delta}万 的支出只付出 €${paid}万`);
+        return;
+    }
     if (delta !== 0) {
-        showVariableChange('budget', delta > 0 ? `+${delta}万` : `${delta}万`, delta > 0);
+        // 飘字：新界面「+€100万 / −€100万」，旧界面保留「+100万 / -100万」
+        const fly = document.body.classList.contains('ui-old')
+            ? (delta > 0 ? `+${delta}万` : `${delta}万`)
+            : (delta > 0 ? `+€${delta}万` : `−€${-delta}万`);
+        showVariableChange('budget', fly, delta > 0);
     }
     gameStats.budget += delta;
-    document.getElementById('budget').textContent = gameStats.budget + '万欧元';
+    document.getElementById('budget').textContent = document.body.classList.contains('ui-old') ? gameStats.budget + '万欧元' : '€' + gameStats.budget + '万';   // 新界面与周薪同写法 €X万
     if (gameStats.budget < 0 && !gameStats.gameEnded) {
         showEnding('budgetCrash');
     }
@@ -1245,9 +1335,22 @@ function updateProgressBar(barId, value) {
 function initializeGame(difficulty) {
     // 初始化数值
     const initVal = difficulty === 'hard' ? 40 : 50;
-    gameStats = { trust: initVal, media: initVal, fans: initVal, player: initVal, budget: 1000, points: 0, ranking: 1, round: 0, lastScore: '', lastOpponentDisplay: '', consecutiveNonWins: 0, consecutiveLosses: 0, usedRandomEvents: [], southStandEventUsed: false, betKingEventUsed: false, rebateEventCount: 0, randomPity: 0, transferEventUsed: false, carCrashEventUsed: false, sinkOrSwimEventUsed: false, bigDataEventUsed: false, derbyLossEventPending: false, derbyWinEventPending: false, warningEventShown: false, gameEnded: false, season: 1, deliveredEmails: {}, architectureRound: 0, notifyPrefs: { email: true, dm: true, forum: true, players: true }, futureRandomEvents: [], usedMainlineEvents: [], newCoachDone: false, xmasDone: false, oldFriendDone: false, winterWindowDone: false, winterSlotBonus: 0, winterNoBudget: false, winterReturnCost: 0, winterReturnIntent: 0, signedPlayers: [], news01Pending: false, news01Done: false, ibraNewsPending: false, ibraNewsDone: false, effectiveDone: false, lockerBrawlPending: false, lockerBrawlDone: false, supportTaskActive: false, zlatanSupport: 0, wonScudetto1: false, hasUCL: false, uclBanNextSeason: false, uclFixtures: null, uclStage: null, uclQualified: false, uclGroupPos: 0, uclOutRound: 0, euroType: 'ucl', lastSeasonRanking: 0, uclTagShown: false, mug1Done: false, mug2Done: false, mugPactDone: false, mugPactPending: false, eslDone: false, esl2Pending: false, esl2Done: false, eslResolution: '', eslResolutionDone: false, sameNameDone: false, player07WinterCost: 0, player07Trust: 0, player07Removed: false, player01Trust: 0, emoOutburstDone: false, nextLeftBack3Done: false, transferRumorDone: false, donnaNegoDone: false, summerWarnShown: false, winterWarnShown: false, player21Discount: 0, force21Window: false, forceWindowPlayers: [], scout64Pending: null, scout64ActiveId: null, scout64Offered: [], scout64SeasonCount: 0, scoutOfferSeasonCount: 0, donnaLeftFreeRound: 0, calhaLeftRound: 0, s4WonUcl: false, lastSeasonWonUcl: false, transferIntel: [], starterPromise: [], playerGrowth: {}, forumPosts: [], dynamicDMs: [], dmThreadBg: {}, purchasePrice: {}, scoutSellable: [], soldPlayers: [], buyoutTomoriDone: false, overtimeFineUsed: false, homeVisitUsed: false, leaoNewsPending: false, leaoNewsDone: false, betKing1Done: false, betKing2Done: false, betKing3Done: false, betKingSkip: false, betKingResolved: false, farCallDone: false, magicPhoneUnlocked: false, magicPhoneUses: 0, scudettoCount: 0, scudettoSeasons: [], uclTitleCount: 0, season4TitlesBefore: 0, uclReachedFinal: false, uclFinalCount: 0, suspicion: 0, hesitantContract1Done: false, hesitantContract2Done: false, hesitantContract2Pending: false, omniscient1Done: false, omniscient2Done: false, pressOfficerDone: false, nextLeftBack4Done: false, leftBack4Resolved: false, southStandTalkDone: false, southStandPending: false, footballDisputeDone: false, deadEndDone: false, godByeDone: false, lastMatchLost: false, shownWarnings: { trustCrisis: false, trustCritical: false, mediaCrisis: false, mediaCritical: false, playerCrisis: false, playerCritical: false, fansCrisis: false, fansCritical: false }, difficulty };
+    gameStats = { trust: initVal, media: initVal, fans: initVal, player: initVal, budget: 1000, points: 0, ranking: 1, round: 0, lastScore: '', lastOpponentDisplay: '', consecutiveNonWins: 0, consecutiveLosses: 0, usedRandomEvents: [], southStandEventUsed: false, betKingEventUsed: false, rebateEventCount: 0, randomPity: 0, transferEventUsed: false, carCrashEventUsed: false, sinkOrSwimEventUsed: false, bigDataEventUsed: false, derbyLossEventPending: false, derbyWinEventPending: false, warningEventShown: false, gameEnded: false, season: 1, deliveredEmails: {}, architectureRound: 0, notifyPrefs: { email: true, dm: true, forum: true, players: true }, futureRandomEvents: [], usedMainlineEvents: [], newCoachDone: false, xmasDone: false, oldFriendDone: false, winterWindowDone: false, winterSlotBonus: 0, winterNoBudget: false, winterReturnCost: 0, winterReturnIntent: 0, signedPlayers: [], news01Pending: false, news01Done: false, ibraNewsPending: false, ibraNewsDone: false, effectiveDone: false, lockerBrawlPending: false, lockerBrawlDone: false, supportTaskActive: false, zlatanSupport: 0, wonScudetto1: false, hasUCL: false, uclBanNextSeason: false, uclFixtures: null, uclStage: null, uclQualified: false, uclGroupPos: 0, uclOutRound: 0, euroType: 'ucl', lastSeasonRanking: 0, uclTagShown: false, mug1Done: false, mug2Done: false, mugPactDone: false, mugPactPending: false, eslDone: false, esl2Pending: false, esl2Done: false, eslResolution: '', eslResolutionDone: false, sameNameDone: false, player07WinterCost: 0, player07Trust: 0, player07Removed: false, player01Trust: 0, emoOutburstDone: false, nextLeftBack3Done: false, transferRumorDone: false, donnaNegoDone: false, summerWarnShown: false, winterWarnShown: false, player21Discount: 0, force21Window: false, forceWindowPlayers: [], scout64Pending: null, scout64ActiveId: null, scout64Offered: [], scout64SeasonCount: 0, scoutOfferSeasonCount: 0, donnaLeftFreeRound: 0, calhaLeftRound: 0, s4WonUcl: false, lastSeasonWonUcl: false, transferIntel: [], starterPromise: [], playerGrowth: {}, forumPosts: [], dynamicDMs: [], dmThreadBg: {}, purchasePrice: {}, scoutSellable: [], soldPlayers: [], buyoutTomoriDone: false, overtimeFineUsed: false, homeVisitUsed: false, leaoNewsPending: false, leaoNewsDone: false, betKing1Done: false, betKing2Done: false, betKing3Done: false, betKingSkip: false, betKingResolved: false, farCallDone: false, magicPhoneUnlocked: false, magicPhoneUses: 0, scudettoCount: 0, scudettoSeasons: [], uclTitleCount: 0, season4TitlesBefore: 0, uclReachedFinal: false, uclFinalCount: 0, suspicion: 0, hesitantContract1Done: false, hesitantContract2Done: false, hesitantContract2Pending: false, omniscient1Done: false, omniscient2Done: false, pressOfficerDone: false, nextLeftBack4Done: false, leftBack4Resolved: false, southStandTalkDone: false, southStandPending: false, footballDisputeDone: false, deadEndDone: false, godByeDone: false, lastMatchLost: false, policyState: null, injuryState: null, playerWage: {}, wageExtra: 0, wageArrears: 0, pendingSales: [], squadSold: [], wageShortKey: 0, photoBySeason: {}, shownWarnings: { trustCrisis: false, trustCritical: false, mediaCrisis: false, mediaCritical: false, playerCrisis: false, playerCritical: false, fansCrisis: false, fansCritical: false }, difficulty };
     pendingTransferSlots = 0;
     lastOpponentName = '';
+    // 上一局残留的流程状态一律清掉（例：第 38 轮「结束赛季」待点击时触发结局 → 重新开始，
+    // 新局按钮仍是「结束赛季」、一点就走赛季结算）；seasonEndPending / afterUclFinalSeasonEnd 定义在 event-flow.js
+    seasonEndPending = false;
+    afterUclFinalSeasonEnd = false;
+    pendingSeasonEndCallback = null;
+    afterDerbyCallback = null;
+    pendingWarnings = [];
+    currentRandomEvents = [];
+    randomEventIndex = 0;
+    isSeasonTransition = false;
+    pendingSeasonResultContinue = null;          // event-flow.js
+    pendingNegotiations = [];                    // transfer-system.js
+    startMatchBtn.textContent = '开始比赛';
     serieATeams = teams.map(t => ({ ...t }));
     // 第一赛季固定 20 队（含 AC Milan）：teams 18 + 科莫；后续每赛季末由 applyRelegation 循环维持
     serieATeams.push({ name: FIRST_PROMOTED, category: 'low' });
@@ -1264,7 +1367,8 @@ function initializeGame(difficulty) {
     decisionPoints = 0;
     updateDecisionPoints();
     resetEventBtns();
-    startMatchBtn.disabled = true;
+    if (typeof resetPolicyForNewGame === 'function') resetPolicyForNewGame(); // 新界面：方针回到全「常规」、清空议程卡
+    refreshStartBtn();
     eventOptions.classList.add('hidden');
     updateMagicPhoneBtn();
     resetTerminalMsgState(); // 复位静态邮件/私信的每局可变态（已读/回复选择），避免二周目残留
@@ -1354,7 +1458,7 @@ function showStatInfo(statKey) {
     randomEventModal.classList.remove('mainline', 'news', 'ucl', 'magic');
     randomEventModal.classList.add('warning');
     document.getElementById('random-event-title').textContent = statTitles[statKey];
-    document.getElementById('random-event-description').innerHTML = statInfoTexts[statKey];
+    document.getElementById('random-event-description').innerHTML = statInfoTexts[statKey];   // 只剩旧界面用（新界面的「?」按钮被 CSS 隐藏，新版说明已删）
     const oc = document.getElementById('random-event-options');
     oc.innerHTML = '';
     const btn = document.createElement('button');
@@ -1382,12 +1486,21 @@ function showStatInfo(statKey) {
 
 // 更新决策点显示
 function updateDecisionPoints() {
-    decisionPointsSpan.textContent = decisionPoints;
-    if (decisionPoints >= 2) {
-        startMatchBtn.disabled = false;
-    } else {
-        startMatchBtn.disabled = true;
+    if (decisionPointsSpan) decisionPointsSpan.textContent = decisionPoints; // 新界面没有「决策点」
+    refreshStartBtn();
+}
+
+// 「开始比赛」能不能点——两套界面共用这一处判断：
+//   旧界面：凑满 2 个决策点；新界面：没有待处理的议程卡即可（方针随时可改，不消耗决策点）
+//   第 38 轮收尾时按钮变「结束赛季」，始终可点
+function refreshStartBtn() {
+    if (typeof seasonEndPending !== 'undefined' && seasonEndPending) { startMatchBtn.disabled = false; return; }
+    if (typeof usesNewRules === 'function' && usesNewRules()) {
+        const ps = ensurePolicyState();
+        startMatchBtn.disabled = !!(ps && ps.agendaPending) || gameStats.round >= 38 || !!gameStats.gameEnded;
+        return;
     }
+    startMatchBtn.disabled = decisionPoints < 2;
 }
 
 const matchResultModal = document.getElementById('match-result-modal');
@@ -1463,7 +1576,7 @@ function renderTaskList(el, intro) {
     (typeof intro.tasks === 'function' ? intro.tasks() : intro.tasks).forEach(task => {
         const div = document.createElement('div');
         div.className = 'season-task-item';
-        div.innerHTML = '· ' + formatBrackets(task); // 【】内容渲染为红色并去掉括号
+        div.innerHTML = '· ' + formatBrackets(euroSym(task)); // 【】内容渲染为红色并去掉括号；euroSym：新界面「2000w 欧」→「€2000万」
         el.appendChild(div);
     });
 }

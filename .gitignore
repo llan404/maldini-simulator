@@ -17,3 +17,7 @@ dist/
 # 仓库只收 subset-fonts.py 产出的 assets/fonts/*.woff2 子集；
 # 需要重跑子集化时按 subset-fonts.py 顶部说明重新下载到此目录。
 fonts-src/
+
+# 美术参考照片（马尔蒂尼总监时期，网络收集，仅本地参考，不上传）
+ref-photos/
+assets/photos/README.txt
